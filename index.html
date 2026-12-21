@@ -5,77 +5,100 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://gym90fc.web.app; img-src data:; base-uri 'none'; form-action 'none'">
-<title>FC 짐브릿지 조회</title>
+<title>FC 업무 보드</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa3ab);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--redbg:light-dark(#fde6e3,#3a1714);--redink:light-dark(#b3170e,#ff8a80);--ok:light-dark(#03803c,#3ed27f)}
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa3ab);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--redbg:light-dark(#fde6e3,#3a1714);--redink:light-dark(#b3170e,#ff8a80);--spin:light-dark(#2457c5,#8fb0ff);--ok:light-dark(#03803c,#3ed27f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+button:hover{border-color:var(--ink)}
 button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 button:disabled{opacity:.5;cursor:default}
-input,select{font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+textarea{width:100%;resize:vertical;line-height:1.5}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 header{background:var(--panel);padding:20px 0 0}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:clamp(26px,4.5vw,36px);line-height:1.05;margin:0;font-weight:800}
+.today{color:var(--mute);font-size:15px;margin-left:10px;font-weight:500}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 nav{display:flex;gap:4px;margin-top:16px}
-nav button{border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute);font-weight:700;min-height:44px}
+nav button{border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute);font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-.msg{padding:12px 0 0;font-size:15px;color:var(--mute)}
-.msg.err{color:var(--redink);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;padding:16px 0}
+.badge{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
+.msg{padding:12px 0 0;font-size:14px;color:var(--mute)}
+.msg.err{color:var(--redink);font-weight:700;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;padding:14px 0;align-items:start}
 .pn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .pn.full{grid-column:1/-1}
 .pn.hot{border:2px solid var(--red)}
 .pn h2{font-size:18px;display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
 .pn h2 b{font-size:30px;line-height:1}
 .pn.hot h2 b{color:var(--red)}
+.subh{font-size:14px;color:var(--mute);margin:12px 0 2px;font-weight:700}
 ul{list-style:none;margin:0;padding:0}
 .r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
-.r:first-child{border-top:0}
+.r:first-child,.gh+.r{border-top:0}
+.r.dim{opacity:.55}
 .r .t{flex:none;font-weight:800;font-variant-numeric:tabular-nums;min-width:46px}
+.r .t.late{color:var(--redink)}
 .r .n{font-weight:700}
-.r .m{color:var(--mute);font-size:14px;flex:1 1 160px}
+.r .m{color:var(--mute);font-size:13px;flex:1 1 120px}
+.r .b{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
 .tag.red{background:var(--red);color:#fff;border-color:var(--red)}
-.tag.ok{color:var(--ok)}
-.tag.mute{color:var(--mute)}
+.tag.ok{color:var(--ok)}.tag.mute{color:var(--mute)}.tag.spin{color:var(--spin)}
+.rs{flex:none;font-size:12px;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--redbg);color:var(--redink);white-space:nowrap}
+.rs.soft{background:var(--panel);color:var(--ink)}
+.mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:99px;white-space:nowrap}
+.mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mini.off{border-color:var(--red);color:var(--redink)}
 .rm{display:inline-flex;gap:3px}
-.rm i{font-style:normal;font-size:12px;font-weight:700;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute)}
+.rm i{font-style:normal;font-size:12px;font-weight:700;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute)}
 .rm i.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gh{font-size:14px;font-weight:800;color:var(--mute);padding:12px 0 2px;border-bottom:2px solid var(--line)}
+.gh:first-child{padding-top:2px}
+.gh b{color:var(--ink)}
+.dh{display:flex;align-items:center;gap:8px;font-weight:800;padding:10px 0 2px;flex-wrap:wrap}
+.dh .sp{flex:1}
+.pop{background:var(--panel);border-radius:10px;padding:10px 12px;margin:0 0 8px;display:grid;gap:8px}
+.pg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pg>span:first-child{font-size:13px;font-weight:700;color:var(--mute);min-width:72px}
+.pop textarea{min-height:140px;font-size:15px}
+.pop input{min-height:36px;width:90px}
 .empty{color:var(--mute);font-size:14px;padding:6px 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);white-space:nowrap}
 th{font-size:13px;color:var(--mute);border-top:0}
+details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px;display:flex;align-items:center}
 .setup{max-width:640px;padding:28px 0 40px}
 .setup h2{font-size:22px;margin:0 0 8px}
-.setup p{color:var(--mute);margin:6px 0}
-.setup code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;font-size:14px}
+.setup p{color:var(--mute);margin:6px 0 14px}
 .setup label{display:grid;gap:4px;font-weight:700;margin:14px 0 8px}
 .note{font-size:13px;color:var(--mute);padding:4px 0 30px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
 [hidden]{display:none!important}
+@media(max-width:600px){.wrap{padding:0 12px}.r{font-size:16px}.r .m{flex-basis:100%;order:10}.mini{min-height:38px;padding:0 12px;font-size:14px}.ctl{width:100%}.ctl select,.ctl input{flex:1}nav button{flex:1;justify-content:center;padding:0 6px}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap">
   <div class="top">
-   <h1>FC 짐브릿지 조회</h1>
+   <h1>FC 업무 보드<span class="today" id="todayLbl"></span></h1>
    <div class="ctl" id="ctl" hidden>
     <select id="branch" aria-label="지점"></select>
-    <input type="month" id="month" aria-label="조회 월">
-    <select id="who" aria-label="담당자"><option value="">담당 전체</option></select>
+    <select id="who" aria-label="내 이름(담당자)"><option value="">담당 전체</option></select>
     <button type="button" id="reload">새로고침</button>
     <button type="button" id="logout">연결 끊기</button>
    </div>
   </div>
   <nav id="tabs" hidden>
-   <button type="button" data-t="cs" aria-selected="true">신규상담</button>
-   <button type="button" data-t="rn" aria-selected="false">재등록 관리</button>
+   <button type="button" data-t="cs" aria-selected="true">신규 상담 <span class="badge" id="bCs" hidden></span></button>
+   <button type="button" data-t="rn" aria-selected="false">재등록 관리 <span class="badge" id="bRn" hidden></span></button>
   </nav>
  </div>
 </header>
@@ -84,78 +107,85 @@ th{font-size:13px;color:var(--mute);border-top:0}
 <div class="wrap" id="setup">
  <div class="setup">
   <h2>짐브릿지 연결</h2>
-  <p>짐브릿지 계정으로 로그인하면 내 지점의 신규상담·재등록 관리 목록을 이 화면에서 볼 수 있어요. 목록은 이 브라우저 창에만 잠깐 보이고 어디에도 저장되지 않아요. 창을 닫거나 15분이 지나면 다시 연결해야 해요.</p>
-  <p>이 페이지 주소 (Redirect URI): <code id="here"></code></p>
-  <label id="cidBox">Client ID
-   <input id="cid" autocomplete="off" placeholder="관리자에게 받은 Client ID">
-  </label>
+  <p>짐브릿지 계정으로 로그인하면 내 지점의 신규상담·재등록 관리 목록을 읽어 와요. 회원 명단은 이 창에만 잠깐 있고 어디에도 저장되지 않아요. 창을 닫거나 15분이 지나면 다시 로그인해야 해요.</p>
+  <label id="cidBox">Client ID<input id="cid" autocomplete="off" placeholder="관리자에게 받은 Client ID"></label>
   <button type="button" class="main" id="connect">짐브릿지로 로그인</button>
  </div>
 </div>
 
 <div class="wrap" id="cs" hidden>
  <div class="grid">
-  <section class="pn"><h2>오늘 상담 <b id="tdN">0</b></h2><ul id="td"></ul></section>
-  <section class="pn"><h2>다가오는 상담 <b id="upN">0</b><small class="tag mute">7일</small></h2><ul id="up"></ul></section>
+  <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul></section>
+  <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
   <section class="pn hot full"><h2>연락 필요 <b id="alN">0</b></h2><ul id="al"></ul></section>
-  <section class="pn full"><h2>이번 달 전체 <b id="allN">0</b></h2><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>경로</th><th>예정</th><th>방문</th><th>상태</th><th>상담자</th><th>1·2·3차</th></tr></thead><tbody id="all"></tbody></table></div></section>
+  <details class="pn full"><summary>이번 달 전체&nbsp;<span class="tag mute" id="allN">0</span></summary><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>경로</th><th>예정</th><th>방문</th><th>상태</th><th>상담자</th><th>1·2·3차</th></tr></thead><tbody id="all"></tbody></table></div></details>
  </div>
 </div>
 
 <div class="wrap" id="rn" hidden>
  <div class="grid">
-  <section class="pn hot full"><h2>연락 필요 <b id="rnAlN">0</b><small class="tag mute">만료 30일 안 · 미등록</small></h2><ul id="rnAl"></ul></section>
-  <section class="pn full"><h2>이번 달 전체 <b id="rnAllN">0</b></h2><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>회원권</th><th>최종 만료일</th><th>재등록 상태</th><th>1·2·3차</th></tr></thead><tbody id="rnAll"></tbody></table></div></section>
+  <section class="pn hot full"><h2>연락 필요 <b id="rnAlN">0</b><span class="tag mute">만료 30일 안 · 미등록</span></h2><ul id="rnAl"></ul></section>
+  <details class="pn full"><summary>이번 달 전체&nbsp;<span class="tag mute" id="rnAllN">0</span></summary><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>회원권</th><th>최종 만료일</th><th>재등록 상태</th><th>1·2·3차</th></tr></thead><tbody id="rnAll"></tbody></table></div></details>
  </div>
 </div>
-<div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고, 연락처·상담 메모는 오지 않아요.</p></div>
+<div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고 연락처·상담 메모는 오지 않아요. 완료·확인·자리 같은 표시는 이 브라우저에만 이름 없이 저장돼요.</p></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 {
-// 관리자에게 받은 Client ID를 여기에 넣으면 입력칸이 사라져요.
 const CLIENT_ID='RvCR9hlDFcdxtvAQSnPI';
 const API='https://gym90fc.web.app';
 const REDIRECT=location.origin+location.pathname;
 const PKCE='gymbridge.fc.pkce';
+const TPL_NAME={naver:'네이버 예약 완료',trial1:'① 스피닝 예약 완료',trial2:'② 참석 여부 확인',trial3:'③ 체험 후 연락'};
+const TPL={
+ naver:'{이름}님, 안녕하세요 :)\n짐구공 시청점 매니저 김성하입니다!\n\n{날짜} {시간}\n방문 상담 예약이 확정되었습니다 😊\n\n📍 주소: 서울 중구 세종대로 64, 2층 (할리스커피 건물 2층)\n🚶‍♂️ 시청역 7번 출구 도보 3분\n\n현재 이벤트 기간으로 예약이 많은 관계로\n시간 맞춰 방문 부탁드립니다 🙏\n\n궁금하신 점 있으시면 언제든 편하게 연락주세요!\n감사합니다 :)\n\n짐구공 시청점 드림',
+ trial1:'안녕하세요! 😊 짐구공 시청점입니다.\n\n스피닝 체험 예약이 완료되었습니다!\n\n📅 일정: {날짜} {시간}\n🚴 좌석: #{자리번호}\n\n안장 높이 조절과 간단한 몸풀기를 위해 수업 10~15분 전 여유 있게 방문 부탁드립니다.\n\n도착하시면 인포데스크에서 체험 팔찌를 수령하신 후 안내에 따라 입장해 주세요.\n\n📌 체험 이용 안내\n\n* 노쇼(사전 연락 없이 미방문) 시에는 다음 체험 예약이 불가능합니다.\n* 시간 및 요일 변경은 수업일 기준 3일 전까지 가능합니다.\n\n즐거운 체험이 될 수 있도록 준비하고 있겠습니다.\n{일}일에 뵙겠습니다',
+ trial2:'안녕하세요 😊\n스피닝 체험 신청 관련하여 안내드립니다.\n\n참석 여부 확인을 위해 연락드렸으나 아직 회신이 없어 다시 안내드립니다.\n\n참석 예정이시면 확정 회신 부탁드리며,\n미회신 시 다음 대기자분께 기회가 이관될 예정입니다.\n\n확인 후 답변 부탁드립니다 🙏',
+ trial3:'안녕하세요! 😊\n짐구공 시청점입니다.\n\n스피닝 체험은 어떠셨나요? 😊\n수업은 만족스러우셨는지, 이용하시면서 불편했던 점이나 아쉬웠던 부분은 없으셨는지 궁금해서 연락드렸습니다.\n\n회원님의 소중한 의견은 더 좋은 수업을 만드는 데 큰 도움이 됩니다. 편하게 말씀해 주세요! 😊\n\n궁금한 점이나 운동 목표에 맞는 이용 방법도 안내드릴 수 있으니 언제든 편하게 문의 주세요. 💪'};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const todayS=()=>ymd(new Date());
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const[y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d+n);return ymd(x)};
 const D=s=>{const m=String(s||'').match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);return m?m[1]+'-'+pad(m[2])+'-'+pad(m[3]):''};
-const T=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m&&!(m[1]==='00'&&m[2]==='00')?pad(m[1])+':'+m[2]:''};
+const T=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m&&!(+m[1]===0&&m[2]==='00')?pad(m[1])+':'+m[2]:''};
 const WD='일월화수목금토';
-const md=s=>{if(!s)return '-';const[y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d);return m+'/'+d+'('+WD[x.getDay()]+')'};
-const dd=s=>{const[y,m,d]=s.split('-').map(Number),t=new Date();return Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
-const addD=n=>{const t=new Date();t.setDate(t.getDate()+n);return ymd(t)};
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const md=s=>{if(!s)return '-';const x=dt(s);return (x.getMonth()+1)+'/'+x.getDate()+'('+WD[x.getDay()]+')'};
+const dd=s=>Math.round((dt(s)-dt(today()))/864e5);
+const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 
-let session=null,cs=[],rn=[],tab='cs';
+// 이 브라우저에 저장: 기록 id 기준 표시만 (이름 없음)
+let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:''};
+try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
+const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
+function prune(){const t=addD(today(),-60);for(const k of['fin','coach'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
+
+let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null;
 
 function say(t,err){$('msg').textContent=t||'';$('msg').classList.toggle('err',!!err)}
-function cid(){if(CLIENT_ID)return CLIENT_ID;try{return localStorage.getItem('fc.clientId')||''}catch(e){return ''}}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)}
+const cid=()=>CLIENT_ID||$('cid').value.trim();
 const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const nonce=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 
 async function connect(){
-  const id=(CLIENT_ID||$('cid').value.trim());
-  if(!id){say('Client ID를 넣어 주세요.',true);$('cid').focus();return}
-  if(!CLIENT_ID)try{localStorage.setItem('fc.clientId',id)}catch(e){}
+  const id=cid();if(!id){say('Client ID를 넣어 주세요.',true);return}
   const state=nonce(),verifier=nonce();
   const challenge=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
-  sessionStorage.setItem(PKCE,JSON.stringify({state,verifier}));
-  const q=new URLSearchParams({client_id:id,redirect_uri:REDIRECT,state,response_type:'code',code_challenge_method:'S256',code_challenge:challenge});
-  location.assign(API+'/fc/connect?'+q);
+  sessionStorage.setItem(PKCE,JSON.stringify({state,verifier,id}));
+  location.assign(API+'/fc/connect?'+new URLSearchParams({client_id:id,redirect_uri:REDIRECT,state,response_type:'code',code_challenge_method:'S256',code_challenge:challenge}));
 }
-
 const ERR={400:'요청 값이 잘못됐어요.',401:'연결이 끝났어요. 다시 로그인해 주세요.',403:'권한이 없어요. 승인·지점·복귀 주소를 관리자에게 확인해 주세요.',429:'요청이 너무 많아요. 1분 뒤 다시 해 주세요.',500:'짐브릿지에서 조회하지 못했어요. 잠시 뒤 다시 해 주세요.'};
-class ApiErr extends Error{constructor(s,c){super(ERR[s]||('오류 '+s));this.status=s;this.code=c}}
+class ApiErr extends Error{constructor(s){super(ERR[s]||('오류 '+s));this.status=s}}
 async function call(path,opt){
   const r=await fetch(API+path,{...opt,redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
   let j=null;try{j=await r.json()}catch(e){}
-  if(!r.ok)throw new ApiErr(r.status,j?.error?.code);
+  if(!r.ok)throw new ApiErr(r.status);
   return j;
 }
-
 async function finish(q){
   history.replaceState(null,'',location.pathname);
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem(PKCE)||'null')}catch(e){}
@@ -163,102 +193,158 @@ async function finish(q){
   if(q.get('error')){say('짐브릿지에서 연결을 거부했어요 ('+q.get('error')+').',true);return}
   if(!saved||saved.state!==q.get('state')){say('연결 확인값이 맞지 않아요. 다시 로그인해 주세요.',true);return}
   say('연결하는 중…');
-  try{
-    session=await call('/api/v1/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:cid(),redirect_uri:REDIRECT,grant_type:'authorization_code',code:q.get('code'),code_verifier:saved.verifier})});
-  }catch(e){say(e.message,true);return}
+  try{session=await call('/api/v1/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:saved.id||cid(),redirect_uri:REDIRECT,grant_type:'authorization_code',code:q.get('code'),code_verifier:saved.verifier})})}
+  catch(e){say(e.message,true);return}
   session.until=Date.now()+(session.expires_in||900)*1000;
   const br=session.branches||[];
-  $('branch').innerHTML=br.map(b=>'<option>'+esc(b)+'</option>').join('');
-  $('branch').hidden=br.length<2;
+  $('branch').innerHTML=br.map(b=>'<option>'+esc(b)+'</option>').join('');$('branch').hidden=br.length<2;
   $('setup').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;
   await load();
+  timer=setInterval(()=>{if(session&&!document.hidden)load(true)},5*60000);
 }
-
-async function all(kind,branch,month){
-  const out=[];let cursor=null,guard=0;
-  do{
-    const q=new URLSearchParams({branch,month,limit:'100'});if(cursor)q.set('cursor',cursor);
+async function pages(kind,branch,month){
+  const out=[];let cursor=null,g=0;
+  do{const q=new URLSearchParams({branch,month,limit:'100'});if(cursor)q.set('cursor',cursor);
     const j=await call('/api/v1/'+kind+'?'+q,{headers:{Authorization:'Bearer '+session.access_token}});
-    out.push(...(j.data||[]));cursor=j.nextCursor||null;
-  }while(cursor&&++guard<50);
+    out.push(...(j.data||[]));cursor=j.nextCursor||null}while(cursor&&++g<50);
   return out;
 }
-
-async function load(){
+const uniq=list=>{const m=new Map();for(const x of list){const p=m.get(x.id);if(!p||(x.month||'')>(p.month||''))m.set(x.id,x)}return [...m.values()]};
+async function load(quiet){
   if(!session)return;
   if(Date.now()>session.until){logout('연결 시간(15분)이 끝났어요. 다시 로그인해 주세요.');return}
-  const branch=$('branch').value,month=$('month').value;
-  $('reload').disabled=true;say('불러오는 중…');
+  const br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-1),m0,monthOf(m0,1)];
+  $('reload').disabled=true;if(!quiet)say('불러오는 중…');
   try{
-    const [a,b]=await Promise.all([all('consultations',branch,month),all('renewals',branch,month)]);
-    cs=a;rn=b;
-    const who=$('who').value,names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
-    $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===who?' selected':'')+'>'+esc(n)+'</option>').join('');
-    const left=Math.max(0,Math.round((session.until-Date.now())/60000));
-    say(branch+' '+month+' · '+new Date().toTimeString().slice(0,5)+' 기준 · 연결 '+left+'분 남음');
-    show();
+    const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...ms.map(m=>pages('renewals',br,m))]);
+    cs=uniq(r.slice(0,3).flat()).map(normC);rn=uniq(r.slice(3).flat()).map(x=>({...x,ed:D(x.finalExpiryDate)}));
+    const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
+    if(S.who&&!names.includes(S.who))names.push(S.who);
+    $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
+    say(br+' · '+new Date().toTimeString().slice(0,5)+' 기준 · 연결 '+Math.max(0,Math.round((session.until-Date.now())/60000))+'분 남음');
+    render();
   }catch(e){
-    cs=[];rn=[];show(true);
     if(e.status===401){logout(e.message);return}
-    say(e.message+' 목록은 표시하지 않았어요.',true);
+    cs=[];rn=[];render(true);say(e.message+' 목록은 표시하지 않았어요.',true);
   }finally{$('reload').disabled=false}
 }
-
 function logout(m){
-  session=null;cs=[];rn=[];
-  ['td','up','al','all','rnAl','rnAll'].forEach(i=>$(i).innerHTML='');
-  $('setup').hidden=false;$('ctl').hidden=true;$('tabs').hidden=true;$('cs').hidden=true;$('rn').hidden=true;
+  session=null;cs=[];rn=[];clearInterval(timer);
+  ['td','up','tr','al','all','rnAl','rnAll'].forEach(i=>$(i).innerHTML='');
+  $('setup').hidden=false;$('ctl').hidden=true;$('tabs').hidden=true;$('cs').hidden=true;$('rn').hidden=true;$('bCs').hidden=$('bRn').hidden=true;
   say(m||'연결을 끊었어요.',!!m);
 }
-
-const rm=a=>'<span class="rm" title="1·2·3차 연락">'+[0,1,2].map(i=>'<i class="'+(a&&a[i]?'on':'')+'">'+(i+1)+'</i>').join('')+'</span>';
-const stTag=s=>{s=s||'';const c=/^등록|재등록/.test(s)&&!/거부|미/.test(s)?'ok':/미방문|미등록/.test(s)?'':'mute';return s?'<span class="tag '+c+'">'+esc(s)+'</span>':''};
-const nmTag=c=>(c.carriedOver?'<span class="tag mute">이월</span>':'');
-
-function show(failed){
-  $('cs').hidden=failed||tab!=='cs';$('rn').hidden=failed||tab!=='rn';
-  if(failed)return;
-  const t=todayS(),who=$('who').value;
-  const C=cs.filter(c=>!who||c.consultant===who).map(c=>({...c,sd:D(c.scheduledDate),st:T(c.scheduledTime),vd:D(c.visitDate)}));
-  const row=(c,tt,why)=>'<li class="r"><span class="t">'+esc(tt)+'</span><span class="n">'+esc(c.name)+'</span>'+(why||'')+'<span class="tag mute">'+esc(c.category||'')+'</span>'+nmTag(c)+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span>'+rm(c.reminders)+'</li>';
-  const pend=c=>(c.registrationStatus||'미방문')==='미방문';
-  const td=C.filter(c=>c.sd===t).sort((a,b)=>(a.st||'99').localeCompare(b.st||'99'));
-  $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--',stTag(pend(c)?'':c.registrationStatus))).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
-  const up=C.filter(c=>pend(c)&&c.sd>t&&c.sd<=addD(7)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
-  $('upN').textContent=up.length;$('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">7일 안에 잡힌 상담이 없어요.</li>';
-  const al=[];
-  for(const c of C){
-    const r=c.reminders||[],n=r.filter(Boolean).length;
-    if(pend(c)&&c.sd&&c.sd<t)al.push([0,c,'결과 입력',md(c.sd)+' 예정, 아직 미방문']);
-    else if(c.registrationStatus==='미등록'&&n<3){const base=c.vd||c.sd;if(base&&base<t)al.push([1,c,(n+1)+'차 연락',md(base)+' 상담 후 미등록'])}
-  }
-  al.sort((a,b)=>a[0]-b[0]||(a[1].vd||a[1].sd).localeCompare(b[1].vd||b[1].sd));
-  $('alN').textContent=al.length;
-  $('al').innerHTML=al.map(([,c,w,d])=>'<li class="r"><span class="tag red">'+esc(w)+'</span><span class="n">'+esc(c.name)+'</span><span class="tag mute">'+esc(c.category||'')+'</span><span class="m">'+esc(d+(c.consultant?' · '+c.consultant:''))+'</span>'+rm(c.reminders)+'</li>').join('')||'<li class="empty">지금 연락할 사람이 없어요.</li>';
-  const S=[...C].sort((a,b)=>(a.sd||a.vd||'9').localeCompare(b.sd||b.vd||'9'));
-  $('allN').textContent=S.length;
-  $('all').innerHTML=S.map(c=>'<tr><td><b>'+esc(c.name)+'</b> '+nmTag(c)+'</td><td>'+esc(c.category)+'</td><td>'+esc(c.visitPath)+'</td><td>'+esc(c.sd?md(c.sd)+' '+c.st:'-')+'</td><td>'+esc(c.vd?md(c.vd):'-')+'</td><td>'+stTag(c.registrationStatus)+'</td><td>'+esc(c.consultant)+'</td><td>'+rm(c.reminders)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">이 달 신규상담이 없어요.</td></tr>';
-
-  const R=rn.map(x=>({...x,ed:D(x.finalExpiryDate)})).sort((a,b)=>(a.ed||'9').localeCompare(b.ed||'9'));
-  const done=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
-  const ra=R.filter(x=>!done(x.renewalRegistrationStatus)&&x.ed&&dd(x.ed)<=30&&(x.reminders||[]).filter(Boolean).length<3);
-  $('rnAlN').textContent=ra.length;
-  $('rnAl').innerHTML=ra.map(x=>{const n=dd(x.ed);return '<li class="r"><span class="tag '+(n<=15?'red':'mute')+'">'+(n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n)+'</span><span class="n">'+esc(x.name)+'</span><span class="tag mute">'+esc(x.category||'')+'</span>'+nmTag(x)+'<span class="m">'+esc([x.membership,md(x.ed)+' 만료',x.renewalRegistrationStatus].filter(Boolean).join(' · '))+'</span>'+rm(x.reminders)+'</li>'}).join('')||'<li class="empty">지금 연락할 재등록 대상이 없어요.</li>';
-  $('rnAllN').textContent=R.length;
-  $('rnAll').innerHTML=R.map(x=>'<tr><td><b>'+esc(x.name)+'</b> '+nmTag(x)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.membership)+'</td><td>'+esc(x.ed?md(x.ed):'-')+'</td><td>'+stTag(x.renewalRegistrationStatus)+'</td><td>'+rm(x.reminders)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">이 달 재등록 관리 대상이 없어요.</td></tr>';
+function normC(c){
+  const raw=String(c.name||''),paren=(raw.match(/\((.*?)\)/)||[])[1]||'';
+  const trial=/체험/.test(paren);
+  return {...c,nm:raw.replace(/\s*\(.*?\)\s*/g,'').trim()||raw,paren,trial,sd:D(c.scheduledDate),st:T(c.scheduledTime),vd:D(c.visitDate),
+    status:c.registrationStatus||'미방문',n:(c.reminders||[]).filter(Boolean).length};
 }
 
-$('here').textContent=REDIRECT;
-if(CLIENT_ID)$('cidBox').hidden=true;else $('cid').value=cid();
-$('month').value=todayS().slice(0,7);
+/* ---------- 신규 상담 ---------- */
+const pend=c=>c.status==='미방문';
+const mine=c=>!S.who||!c.consultant||c.consultant===S.who;
+const rm=a=>'<span class="rm" title="짐브릿지 1·2·3차 연락">'+[0,1,2].map(i=>'<i class="'+(a&&a[i]?'on':'')+'">'+(i+1)+'</i>').join('')+'</span>';
+const stTag=s=>{s=s||'';const c=/^(등록|재등록)/.test(s)&&!/거부|미/.test(s)?'ok':/미방문|미등록/.test(s)?'':'mute';return s?'<span class="tag '+c+'">'+esc(s)+'</span>':''};
+const kind=c=>c.trial?'<span class="tag spin">체험</span>':'<span class="tag mute">'+esc(c.category||'')+'</span>';
+const finBtn=c=>S.fin[c.id]?'<button class="mini on" data-a="fin">완료 ✓</button>':'<button class="mini" data-a="fin">완료</button>';
+function alerts(){
+  const t=today(),tm=addD(t,1),out=[];
+  for(const c of cs){
+    const ack=S.ack[c.id]||{},push=(rule,basis,why,detail,pri,soft)=>{if(ack[rule]!==basis)out.push({c,rule,basis,why,detail,pri,soft})};
+    if(pend(c)){
+      if(S.fin[c.id])continue;
+      if(c.sd&&c.sd<t)push('noshow',c.sd,'결과 입력',md(c.sd)+' 예정, 짐브릿지 아직 미방문',2);
+      else if(c.sd&&!c.n)push('confirm',c.sd,'예약 확인',md(c.sd)+(c.st?' '+c.st:'')+' 방문, 1차 연락 기록 없음',c.sd<=tm?0:1);
+      if((c.sd===t||c.sd===tm)&&c.n)push('remind',c.sd,'리마인드',(c.sd===t?'오늘 ':'내일 ')+(c.st||'')+' 방문',0,true);
+    }else if(c.status==='미등록'&&mine(c)&&c.n<3){
+      const vd=c.vd||c.sd;if(!vd||vd>=t||dd(vd)<-45)continue;
+      push('f'+(c.n+1),vd+':'+c.n,(c.n+1)+'차 연락',md(vd)+' 상담 후 미등록',3+c.n,c.n>0);
+    }
+  }
+  return out.sort((a,b)=>a.pri-b.pri||(a.c.sd||'').localeCompare(b.c.sd||'')||(a.c.st||'').localeCompare(b.c.st||''));
+}
+function pickTpl(c,rule){if(!c.trial)return 'naver';if(rule==='confirm')return 'trial1';if(rule==='remind'||rule==='noshow')return 'trial2';if(/^f/.test(rule||'')||!pend(c))return 'trial3';return c.n?'trial2':'trial1'}
+function fill(c,k){
+  const d=c.sd||c.vd,x=d?dt(d):null,tm=c.st?(()=>{const[H,M]=c.st.split(':').map(Number);return (H<12?'오전 ':'오후 ')+((H%12)||12)+':'+pad(M)})():'';
+  return TPL[k].replaceAll('{이름}',c.nm).replaceAll('{날짜}',x?(x.getMonth()+1)+'월 '+x.getDate()+'일('+WD[x.getDay()]+')':'').replaceAll('{일}',x?String(x.getDate()):'')
+   .replaceAll('{시간}',tm).replaceAll('{종목}',c.category||'').replaceAll('{자리번호}',S.seat[c.id]||'').replaceAll('{자리}',S.seat[c.id]?S.seat[c.id]+'번':'');
+}
+function popHTML(c,rule){
+  const auto=pickTpl(c,rule),sel=popKey||auto,btn=k=>'<button class="mini'+(k===sel?' on':'')+'" data-a="tplk" data-t="'+k+'">'+esc(TPL_NAME[k])+(k===auto?' · 추천':'')+'</button>';
+  return '<li class="pop" data-id="'+esc(c.id)+'"><div class="pg"><span>네이버 예약</span>'+btn('naver')+'</div><div class="pg"><span>스피닝 체험</span>'+btn('trial1')+btn('trial2')+btn('trial3')+'</div>'+
+   '<textarea aria-label="보낼 문구">'+esc(fill(c,sel))+'</textarea><div class="pg"><button class="mini on" data-a="copy">복사</button><span class="tag mute">고친 뒤 복사하면 고친 대로 복사돼요</span></div></li>';
+}
+function seatHTML(c){
+  return '<li class="pop" data-id="'+esc(c.id)+'"><div class="pg"><span>자리</span><input inputmode="numeric" data-f="seat" value="'+esc(S.seat[c.id]||'')+'" placeholder="9" aria-label="자리 번호"><span>경험</span><button class="mini'+(S.exp[c.id]==='X'?' on':'')+'" data-a="exp" data-v="X">X</button><button class="mini'+(S.exp[c.id]==='O'?' on':'')+'" data-a="exp" data-v="O">O</button><button class="mini on" data-a="seatok">닫기</button></div></li>';
+}
+const trialsOn=d=>cs.filter(c=>c.trial&&c.sd===d&&pend(c)).sort((a,b)=>(a.st||'99').localeCompare(b.st||'99'));
+const coachText=d=>trialsOn(d).map(c=>'- '+dt(d).getDate()+'일 / '+(c.st||'시간 ?')+' / '+(S.seat[c.id]?S.seat[c.id]+'번':'자리 ?')+' / '+c.nm+' / 경험 '+(S.exp[c.id]||'?')).join('\n');
+
+function render(failed){
+  $('cs').hidden=failed||tab!=='cs';$('rn').hidden=failed||tab!=='rn';
+  const x=dt(today());$('todayLbl').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+')';
+  if(failed)return;
+  const t=today(),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
+  const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'</span></li>';
+  const td=cs.filter(c=>c.sd===t).sort(byT);
+  $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
+  const up=cs.filter(c=>pend(c)&&!c.trial&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
+  $('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>';
+  // 체험
+  const tr=cs.filter(c=>c.trial&&pend(c)&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
+  $('trN').textContent=tr.length;
+  $('tr').innerHTML=days.map(d=>{const L=trialsOn(d),sent=S.coach[d],soon=d<=addD(t,1);
+    return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini on" data-coach="'+d+'">강사 전달 ✓</button>':'<button class="mini'+(soon?' off':'')+'" data-cc="'+d+'">강사 전달 복사</button>')+'</div><ul>'+
+     L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span><span class="m">'+esc((S.seat[c.id]?'#'+S.seat[c.id]:'자리 ?')+' · 경험 '+(S.exp[c.id]||'?'))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'<button class="mini" data-a="seat">자리·경험</button></span></li>'+(editSeat===c.id?seatHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
+  // 연락 필요
+  const al=alerts(),grp=a=>a.c.trial?'trial':/네이버/.test(a.c.visitPath||'')?'naver':'etc';
+  $('alN').textContent=al.length;$('bCs').textContent=al.length;$('bCs').hidden=!al.length;
+  const arow=a=>{const k=a.c.id+':'+a.rule;return '<li class="r" data-id="'+esc(a.c.id)+'"><span class="rs'+(a.soft?' soft':'')+'">'+esc(a.why)+'</span><span class="n">'+esc(a.c.nm)+'</span>'+kind(a.c)+'<span class="m">'+esc(a.detail)+'</span><span class="b">'+rm(a.c.reminders)+'<button class="mini'+(popOpen===k?' on':'')+'" data-a="pop" data-r="'+a.rule+'">문구 ▾</button><button class="mini on" data-a="ack" data-r="'+a.rule+'" data-k="'+esc(a.basis)+'">확인</button></span></li>'+(popOpen===k?popHTML(a.c,a.rule):'')};
+  $('al').innerHTML=al.length?[['naver','네이버 예약'],['trial','스피닝 체험'],['etc','기타 상담']].map(([g,l])=>{const L=al.filter(a=>grp(a)===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(arow).join(''):''}).join(''):'<li class="empty">지금 연락할 사람이 없어요.</li>';
+  const M=today().slice(0,7),A=cs.filter(c=>(c.sd||c.vd||'').startsWith(M)).sort((a,b)=>(a.sd||a.vd).localeCompare(b.sd||b.vd));
+  $('allN').textContent=A.length;
+  $('all').innerHTML=A.map(c=>'<tr><td><b>'+esc(c.nm)+'</b> '+(c.paren?'<span class="tag mute">'+esc(c.paren)+'</span>':'')+'</td><td>'+esc(c.category)+'</td><td>'+esc(c.visitPath)+'</td><td>'+esc(c.sd?md(c.sd)+' '+c.st:'-')+'</td><td>'+esc(c.vd?md(c.vd):'-')+'</td><td>'+stTag(c.status)+'</td><td>'+esc(c.consultant)+'</td><td>'+rm(c.reminders)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">이번 달 신규상담이 없어요.</td></tr>';
+  // 재등록
+  const done=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
+  const R=[...rn].sort((a,b)=>(a.ed||'9').localeCompare(b.ed||'9'));
+  const ra=R.filter(x=>!done(x.renewalRegistrationStatus)&&x.ed&&dd(x.ed)<=30&&dd(x.ed)>=-30&&(x.reminders||[]).filter(Boolean).length<3);
+  $('rnAlN').textContent=ra.length;const rl=ra.filter(x=>dd(x.ed)<=15).length;$('bRn').textContent=rl;$('bRn').hidden=!rl;
+  $('rnAl').innerHTML=ra.map(x=>{const n=dd(x.ed);return '<li class="r"><span class="rs'+(n<=15?'':' soft')+'">'+(n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n)+'</span><span class="n">'+esc(x.name)+'</span><span class="tag mute">'+esc(x.category||'')+'</span><span class="m">'+esc([x.membership,md(x.ed)+' 만료',x.renewalRegistrationStatus].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders)+'</span></li>'}).join('')||'<li class="empty">지금 연락할 재등록 대상이 없어요.</li>';
+  const RM=R.filter(x=>(x.ed||'').startsWith(M)||x.month===M);
+  $('rnAllN').textContent=RM.length;
+  $('rnAll').innerHTML=RM.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category)+'</td><td>'+esc(x.membership)+'</td><td>'+esc(x.ed?md(x.ed):'-')+'</td><td>'+stTag(x.renewalRegistrationStatus)+'</td><td>'+rm(x.reminders)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">이번 달 재등록 관리 대상이 없어요.</td></tr>';
+}
+
+async function copy(txt,m){try{await navigator.clipboard.writeText(txt);toast(m);return true}catch(e){toast('복사가 막혔어요. 직접 선택해서 복사해 주세요.');return false}}
+document.addEventListener('click',async e=>{
+  const cc=e.target.closest('[data-cc],[data-coach]');
+  if(cc){if(cc.dataset.coach){delete S.coach[cc.dataset.coach];keep();render();return}
+    const d=cc.dataset.cc;if(await copy(coachText(d),md(d)+' 체험 '+trialsOn(d).length+'명 복사했어요.')){S.coach[d]=d;keep();render()}return}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const li=b.closest('[data-id]');if(!li)return;
+  const id=li.dataset.id,c=cs.find(x=>String(x.id)===id),a=b.dataset.a;if(!c)return;
+  if(a==='fin'){if(S.fin[id])delete S.fin[id];else{S.fin[id]=today();toast(c.nm+'님 완료로 표시했어요.')}keep();render()}
+  else if(a==='ack'){(S.ack[id]=S.ack[id]||{})[b.dataset.r]=b.dataset.k;keep();render();toast(c.nm+'님 알림을 확인 처리했어요.')}
+  else if(a==='pop'){const k=id+':'+b.dataset.r;popOpen=popOpen===k?null:k;popKey=null;render()}
+  else if(a==='tplk'){popKey=b.dataset.t;render()}
+  else if(a==='copy'){const ta=li.querySelector('textarea');if(ta&&await copy(ta.value,c.nm+'님 문구를 복사했어요.')){popOpen=null;popKey=null;render()}}
+  else if(a==='seat'){editSeat=editSeat===id?null:id;render();document.querySelector('.pop input[data-f=seat]')?.focus()}
+  else if(a==='seatok'){editSeat=null;render()}
+  else if(a==='exp'){S.exp[id]=S.exp[id]===b.dataset.v?'':b.dataset.v;keep();render()}
+});
+document.addEventListener('input',e=>{const f=e.target;if(f.dataset.f!=='seat')return;const id=f.closest('[data-id]').dataset.id;S.seat[id]=f.value.replace(/[^0-9]/g,'');keep()});
+document.addEventListener('change',e=>{if(e.target.dataset.f==='seat')render()});
+
+if(CLIENT_ID)$('cidBox').hidden=true;
 $('connect').addEventListener('click',()=>connect().catch(()=>say('연결을 시작하지 못했어요.',true)));
-$('reload').addEventListener('click',load);
-$('month').addEventListener('change',load);
-$('branch').addEventListener('change',load);
-$('who').addEventListener('change',()=>show());
+$('reload').addEventListener('click',()=>load());
+$('branch').addEventListener('change',()=>load());
+$('who').addEventListener('change',()=>{S.who=$('who').value;keep();render()});
 $('logout').addEventListener('click',()=>logout());
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));show()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
 addEventListener('pagehide',()=>{session=null;cs=[];rn=[]});
+prune();render(true);
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error'))finish(q);
 }
