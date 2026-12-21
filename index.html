@@ -37,6 +37,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 .pn h2{font-size:18px;display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
 .pn h2 b{font-size:30px;line-height:1}
 .pn.hot h2 b{color:var(--red)}
+details.prev summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px}
 .subh{font-size:14px;color:var(--mute);margin:12px 0 2px;font-weight:700}
 ul{list-style:none;margin:0;padding:0}
 .r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
@@ -118,7 +119,7 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
  <div class="srch"><input type="search" id="qcs" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
   <section class="pn hot full" hidden><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
-  <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul></section>
+  <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul><details class="prev"><summary class="subh">이전 상담 <span id="pvN">0</span></summary><ul id="pv"></ul></details></section>
   <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
   <details class="pn full" id="csAllBox" hidden><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
    <div style="height:6px"></div><ul id="csAll"></ul></details>
@@ -295,12 +296,14 @@ function render(failed){
   const x=dt(today());$('todayLbl').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+')';
   if(failed)return;
   const t=today(),M=t.slice(0,7),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
-  const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'</span></li>';
+  const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+finBtn(c)+'</span></li>';
   const hit=c=>!Q.cs||c.nm.includes(Q.cs);
-  const td=cs.filter(c=>c.sd===t&&hit(c)).sort(byT);
+  const td=cs.filter(c=>c.sd===t&&hit(c)&&!S.fin[c.id]).sort(byT);
   $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
-  const up=cs.filter(c=>hit(c)&&pend(c)&&!c.trial&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
+  const up=cs.filter(c=>hit(c)&&!S.fin[c.id]&&pend(c)&&!c.trial&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
   $('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>';
+  const pv=cs.filter(c=>hit(c)&&!c.trial&&c.sd&&((S.fin[c.id]&&c.sd<=addD(t,14))||(c.sd<t&&c.sd.startsWith(M)))).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
+  $('pvN').textContent=pv.length;$('pv').innerHTML=pv.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">아직 없어요.</li>';
   // 체험
   const tr=cs.filter(c=>hit(c)&&c.trial&&pend(c)&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
   $('trN').textContent=tr.length;
