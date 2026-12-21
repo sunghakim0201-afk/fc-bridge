@@ -124,8 +124,11 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 
 <div class="wrap" id="rn" hidden>
  <div class="grid">
-  <section class="pn hot full"><h2>연락 필요 <b id="rnAlN">0</b><span class="tag mute">만료 30일 안 · 미등록</span></h2><ul id="rnAl"></ul></section>
-  <details class="pn full"><summary>이번 달 전체&nbsp;<span class="tag mute" id="rnAllN">0</span></summary><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>회원권</th><th>최종 만료일</th><th>재등록 상태</th><th>1·2·3차</th></tr></thead><tbody id="rnAll"></tbody></table></div></details>
+  <section class="pn hot full"><h2>오늘 연락 <b id="rnDueN">0</b><span class="tag mute">내 명단</span></h2><ul id="rnDue"></ul></section>
+  <section class="pn full"><h2>내 명단 <b id="rnMyN">0</b></h2><ul id="rnMy"></ul></section>
+  <section class="pn full"><h2>짐브릿지 명단 <b id="rnAllN">0</b><span class="tag mute">헬스권·스피닝권, 거부 제외</span></h2>
+   <div class="pg" style="margin:4px 0 6px"><button class="mini on" data-rf="all">전체</button><button class="mini" data-rf="soon">만료 30일 안</button><button class="mini" data-rf="left">내 명단에 없는 사람</button></div>
+   <ul id="rnAll"></ul></section>
  </div>
 </div>
 <div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고 연락처·상담 메모는 오지 않아요. 완료·확인·자리 같은 표시는 이 브라우저에만 이름 없이 저장돼요.</p></div>
@@ -158,12 +161,12 @@ const dd=s=>Math.round((dt(s)-dt(today()))/864e5);
 const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 
 // 이 브라우저에 저장: 기록 id 기준 표시만 (이름 없음)
-let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:''};
+let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{}};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
 
-let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null;
+let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null,rnOpen=null,rnF='all';
 
 function say(t,err){$('msg').textContent=t||'';$('msg').classList.toggle('err',!!err)}
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)}
@@ -217,7 +220,8 @@ async function load(quiet){
   $('reload').disabled=true;if(!quiet)say('불러오는 중…');
   try{
     const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...ms.map(m=>pages('renewals',br,m))]);
-    cs=uniq(r.slice(0,3).flat()).map(normC);rn=uniq(r.slice(3).flat()).map(x=>({...x,ed:D(x.finalExpiryDate)}));
+    cs=uniq(r.slice(0,3).flat()).filter(c=>!/거부/.test(c.registrationStatus||'')).map(normC);
+    rn=uniq(r.slice(3).flat()).filter(x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')).map(x=>({...x,ed:D(x.finalExpiryDate)}));
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
     $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
@@ -230,7 +234,7 @@ async function load(quiet){
 }
 function logout(m){
   session=null;cs=[];rn=[];clearInterval(timer);
-  ['td','up','tr','al','all','rnAl','rnAll'].forEach(i=>$(i).innerHTML='');
+  ['td','up','tr','al','all','rnDue','rnMy','rnAll'].forEach(i=>$(i).innerHTML='');
   $('setup').hidden=false;$('ctl').hidden=true;$('tabs').hidden=true;$('cs').hidden=true;$('rn').hidden=true;$('bCs').hidden=$('bRn').hidden=true;
   say(m||'연결을 끊었어요.',!!m);
 }
@@ -285,7 +289,7 @@ function render(failed){
   $('cs').hidden=failed||tab!=='cs';$('rn').hidden=failed||tab!=='rn';
   const x=dt(today());$('todayLbl').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+')';
   if(failed)return;
-  const t=today(),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
+  const t=today(),M=t.slice(0,7),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
   const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'</span></li>';
   const td=cs.filter(c=>c.sd===t).sort(byT);
   $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
@@ -302,19 +306,76 @@ function render(failed){
   $('alN').textContent=al.length;$('bCs').textContent=al.length;$('bCs').hidden=!al.length;
   const arow=a=>{const k=a.c.id+':'+a.rule;return '<li class="r" data-id="'+esc(a.c.id)+'"><span class="rs'+(a.soft?' soft':'')+'">'+esc(a.why)+'</span><span class="n">'+esc(a.c.nm)+'</span>'+kind(a.c)+'<span class="m">'+esc(a.detail)+'</span><span class="b">'+rm(a.c.reminders)+'<button class="mini'+(popOpen===k?' on':'')+'" data-a="pop" data-r="'+a.rule+'">문구 ▾</button><button class="mini on" data-a="ack" data-r="'+a.rule+'" data-k="'+esc(a.basis)+'">확인</button></span></li>'+(popOpen===k?popHTML(a.c,a.rule):'')};
   $('al').innerHTML=al.length?[['naver','네이버 예약'],['trial','스피닝 체험'],['etc','기타 상담']].map(([g,l])=>{const L=al.filter(a=>grp(a)===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(arow).join(''):''}).join(''):'<li class="empty">지금 연락할 사람이 없어요.</li>';
-  const M=today().slice(0,7),A=cs.filter(c=>(c.sd||c.vd||'').startsWith(M)).sort((a,b)=>(a.sd||a.vd).localeCompare(b.sd||b.vd));
+  const A=cs.filter(c=>(c.sd||c.vd||'').startsWith(M)).sort((a,b)=>(a.sd||a.vd).localeCompare(b.sd||b.vd));
   $('allN').textContent=A.length;
   $('all').innerHTML=A.map(c=>'<tr><td><b>'+esc(c.nm)+'</b> '+(c.paren?'<span class="tag mute">'+esc(c.paren)+'</span>':'')+'</td><td>'+esc(c.category)+'</td><td>'+esc(c.visitPath)+'</td><td>'+esc(c.sd?md(c.sd)+' '+c.st:'-')+'</td><td>'+esc(c.vd?md(c.vd):'-')+'</td><td>'+stTag(c.status)+'</td><td>'+esc(c.consultant)+'</td><td>'+rm(c.reminders)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">이번 달 신규상담이 없어요.</td></tr>';
   // 재등록
-  const done=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
-  const R=[...rn].sort((a,b)=>(a.ed||'9').localeCompare(b.ed||'9'));
-  const ra=R.filter(x=>!done(x.renewalRegistrationStatus)&&x.ed&&dd(x.ed)<=30&&dd(x.ed)>=-30&&(x.reminders||[]).filter(Boolean).length<3);
-  $('rnAlN').textContent=ra.length;const rl=ra.filter(x=>dd(x.ed)<=15).length;$('bRn').textContent=rl;$('bRn').hidden=!rl;
-  $('rnAl').innerHTML=ra.map(x=>{const n=dd(x.ed);return '<li class="r"><span class="rs'+(n<=15?'':' soft')+'">'+(n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n)+'</span><span class="n">'+esc(x.name)+'</span><span class="tag mute">'+esc(x.category||'')+'</span><span class="m">'+esc([x.membership,md(x.ed)+' 만료',x.renewalRegistrationStatus].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders)+'</span></li>'}).join('')||'<li class="empty">지금 연락할 재등록 대상이 없어요.</li>';
-  const RM=R.filter(x=>(x.ed||'').startsWith(M)||x.month===M);
-  $('rnAllN').textContent=RM.length;
-  $('rnAll').innerHTML=RM.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category)+'</td><td>'+esc(x.membership)+'</td><td>'+esc(x.ed?md(x.ed):'-')+'</td><td>'+stTag(x.renewalRegistrationStatus)+'</td><td>'+rm(x.reminders)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">이번 달 재등록 관리 대상이 없어요.</td></tr>';
+  renderRn();
 }
+
+/* ---------- 재등록 관리 ---------- */
+const GROUPS={confirmed:'확정 및 예정',recall:'재연락 필요',unsure:'애매'};
+const rdone=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
+const dday=x=>{if(!x.ed)return '';const n=dd(x.ed);return n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n};
+function rnRow(x,mode){
+  const my=S.my[x.id],t=today(),called=my&&my.last===t,late=my&&my.date&&my.date<t;
+  let h='<li class="r'+(called&&mode!=='all'?' dim':'')+'" data-rid="'+esc(x.id)+'">';
+  if(mode==='all')h+='<span class="t">'+esc(md(x.ed))+'</span>';
+  else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'-')+'</span>';
+  h+='<span class="n">'+esc(x.name)+'</span><span class="tag mute">'+esc(x.category||'')+'</span>';
+  if(rdone(x.renewalRegistrationStatus))h+='<span class="tag ok">'+esc(x.renewalRegistrationStatus)+'</span>';
+  if(mode!=='all'&&my.group==='confirmed')h+='<span class="tag">확정</span>';
+  if(mode==='due'&&my.group!=='confirmed')h+='<span class="tag mute">'+esc(GROUPS[my.group]||'')+'</span>';
+  const info=mode==='all'?[x.membership,dday(x),rdone(x.renewalRegistrationStatus)?'':x.renewalRegistrationStatus]:[my.note,x.membership,x.ed?md(x.ed)+' 만료('+dday(x)+')':''];
+  h+='<span class="m">'+esc(info.filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders);
+  if(mode==='all')h+=my?'<button class="mini on" data-r="go">내 명단 ✓</button>':'<button class="mini" data-r="add">+ 내 명단</button>';
+  else h+='<button class="mini'+(called?' on':' off')+'" data-r="call">'+(called?'연락함 ✓':'연락 전')+'</button><button class="mini'+(rnOpen===x.id?' on':'')+'" data-r="more">더보기 ▾</button>';
+  h+='</span></li>';
+  if(mode!=='all'&&rnOpen===x.id){
+    const d=n=>addD(t,n);
+    h+='<li class="pop" data-rid="'+esc(x.id)+'">'+(called?'<span class="tag mute" style="justify-self:start">다음 연락은 언제 할까요?</span>':'')+
+     '<div class="pg"><span>다음 연락</span><button class="mini" data-r="mv" data-d="'+d(1)+'">내일</button><button class="mini" data-r="mv" data-d="'+d(3)+'">3일 뒤</button><button class="mini" data-r="mv" data-d="'+d(7)+'">일주일 뒤</button><input type="date" data-rf2="date" value="'+esc(my.date||'')+'" aria-label="다음 연락 날짜" style="width:auto"></div>'+
+     '<div class="pg"><span>그룹</span>'+Object.entries(GROUPS).map(([g,l])=>'<button class="mini'+(my.group===g?' on':'')+'" data-r="grp" data-g="'+g+'">'+l+'</button>').join('')+'</div>'+
+     '<div class="pg"><span>메모</span><input data-rf2="note" value="'+esc(my.note||'')+'" placeholder="예: 월급날 연락" style="flex:1;width:auto"></div>'+
+     '<div class="pg"><span></span><button class="mini" data-r="del">내 명단에서 빼기</button><button class="mini on" data-r="close">닫기</button></div></li>';
+  }
+  return h;
+}
+function renderRn(){
+  const t=today(),byId=new Map(rn.map(x=>[String(x.id),x]));
+  const mine=Object.keys(S.my).map(id=>byId.get(id)).filter(Boolean);
+  const ord=(a,b)=>(S.my[a.id].date||'9999').localeCompare(S.my[b.id].date||'9999')||(a.ed||'').localeCompare(b.ed||'');
+  const due=mine.filter(x=>S.my[x.id].date&&S.my[x.id].date<=t&&!rdone(x.renewalRegistrationStatus)).sort(ord);
+  $('rnDueN').textContent=due.length;const left=due.filter(x=>S.my[x.id].last!==t).length;$('bRn').textContent=left;$('bRn').hidden=!left;
+  $('rnDue').innerHTML=due.map(x=>rnRow(x,'due')).join('')||'<li class="empty">오늘 연락할 사람이 없어요.</li>';
+  const rest=mine.filter(x=>!due.includes(x)).sort(ord);
+  $('rnMyN').textContent=mine.length;
+  $('rnMy').innerHTML=rest.length?Object.entries(GROUPS).map(([g,l])=>{const L=rest.filter(x=>(S.my[x.id].group||'recall')===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>rnRow(x,'my')).join(''):''}).join(''):'<li class="empty">'+(mine.length?'나머지는 위 오늘 연락에 있어요.':'아래 짐브릿지 목록에서 "+ 내 명단"을 눌러 골라 주세요.')+'</li>';
+  let A=[...rn].sort((a,b)=>(a.ed||'9').localeCompare(b.ed||'9'));
+  if(rnF==='soon')A=A.filter(x=>x.ed&&dd(x.ed)<=30&&dd(x.ed)>=-30);
+  if(rnF==='left')A=A.filter(x=>!S.my[x.id]);
+  $('rnAllN').textContent=rn.length;
+  document.querySelectorAll('[data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===rnF));
+  $('rnAll').innerHTML=A.map(x=>rnRow(x,'all')).join('')||'<li class="empty">해당하는 회원이 없어요.</li>';
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-rf]');if(f){rnF=f.dataset.rf;renderRn();return}
+  const b=e.target.closest('button[data-r]');if(!b)return;
+  const li=b.closest('[data-rid]');if(!li)return;
+  const id=li.dataset.rid,x=rn.find(r=>String(r.id)===id),a=b.dataset.r,t=today();if(!x)return;
+  const my=S.my[id];
+  if(a==='add'){S.my[id]={group:'recall',date:t,note:'',last:''};rnOpen=id;keep();toast(x.name+'님을 내 명단에 넣었어요. 다음 연락 날짜를 골라 주세요.');renderRn();return}
+  if(a==='go'){rnOpen=id;renderRn();document.querySelector('#rnDue [data-rid="'+CSS.escape(id)+'"],#rnMy [data-rid="'+CSS.escape(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(!my)return;
+  if(a==='call'){if(my.last===t){rnOpen=rnOpen===id?null:id}else{my.last=t;rnOpen=id;toast(x.name+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}}
+  else if(a==='more')rnOpen=rnOpen===id?null:id;
+  else if(a==='mv'){my.date=b.dataset.d;rnOpen=null;toast(x.name+'님 다음 연락 '+md(my.date))}
+  else if(a==='grp')my.group=b.dataset.g;
+  else if(a==='del'){if(b.dataset.sure){delete S.my[id];rnOpen=null}else{b.dataset.sure=1;b.textContent='정말 빼기';b.classList.add('off');return}}
+  else if(a==='close')rnOpen=null;
+  keep();renderRn();
+});
+document.addEventListener('change',e=>{const f=e.target,k=f.dataset.rf2;if(!k)return;const id=f.closest('[data-rid]').dataset.rid;if(!S.my[id])return;S.my[id][k]=f.value.trim();if(k==='date')rnOpen=null;keep();renderRn()});
 
 async function copy(txt,m){try{await navigator.clipboard.writeText(txt);toast(m);return true}catch(e){toast('복사가 막혔어요. 직접 선택해서 복사해 주세요.');return false}}
 document.addEventListener('click',async e=>{
