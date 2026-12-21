@@ -257,7 +257,9 @@ const kind=c=>c.trial?'<span class="tag spin">체험</span>':'<span class="tag m
 const finBtn=c=>S.fin[c.id]?'<button class="mini on" data-a="fin">완료 ✓</button>':'<button class="mini" data-a="fin">완료</button>';
 function alerts(){
   const t=today(),tm=addD(t,1),out=[];
+  const m1=t.slice(0,7)+'-01';
   for(const c of cs){
+    if((c.sd||'')<m1&&(c.vd||'')<m1)continue;
     const ack=S.ack[c.id]||{},push=(rule,basis,why,detail,pri,soft)=>{if(ack[rule]!==basis)out.push({c,rule,basis,why,detail,pri,soft})};
     if(pend(c)){
       if(S.fin[c.id])continue;
