@@ -120,9 +120,8 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
   <section class="pn hot full"><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
   <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul></section>
   <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
-  <section class="pn full"><h2>분류한 회원 <b id="csMyN">0</b></h2><div class="pg" id="csChips" style="margin:2px 0 6px"></div><ul id="csMy"></ul></section>
   <details class="pn full" id="csAllBox"><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
-   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="cs:all">전체</button><button class="mini" data-f="cs:left">미분류만</button></div><ul id="csAll"></ul></details>
+   <div style="height:6px"></div><ul id="csAll"></ul></details>
  </div>
 </div>
 
@@ -265,7 +264,7 @@ function alerts(){
       if(c.sd&&c.sd<t)push('noshow',c.sd,'결과 입력',md(c.sd)+' 예정, 짐브릿지 아직 미방문',2);
       else if(c.sd&&!c.n)push('confirm',c.sd,'예약 확인',md(c.sd)+(c.st?' '+c.st:'')+' 방문, 1차 연락 기록 없음',c.sd<=tm?0:1);
       if((c.sd===t||c.sd===tm)&&c.n)push('remind',c.sd,'리마인드',(c.sd===t?'오늘 ':'내일 ')+(c.st||'')+' 방문',0,true);
-    }else if(c.status==='미등록'&&mine(c)&&c.n<3){
+    }else if(c.status==='미등록'&&mine(c)&&c.n<2){
       const vd=c.vd||c.sd;if(!vd||vd>=t||dd(vd)<-45)continue;
       push('f'+(c.n+1),vd+':'+c.n,(c.n+1)+'차 연락',md(vd)+' 상담 후 미등록',3+c.n,c.n>0);
     }
@@ -347,7 +346,7 @@ function row(k,x,mode,al){
   h+='<span class="m">'+esc((al?[al.detail]:my&&mode!=='all'?[my.note,...C.info(x)]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders);
   if(k==='cs'&&mode!=='all')h+='<button class="mini'+(ok('tpl')?' on':'')+'" data-r="tpl"'+(al?' data-rule="'+al.rule+'"':'')+'>문구 ▾</button>';
   if(my&&mode!=='all'&&my.date&&my.date<=t)h+='<button class="mini'+(called?' on':' off')+'" data-r="call">'+(called?'연락함 ✓':'연락 전')+'</button>';
-  h+='<button class="mini'+(ok('')?' on':'')+'" data-r="more">'+(my?'분류 ▾':'분류하기 ▾')+'</button>';
+  if(k==='rn')h+='<button class="mini'+(ok('')?' on':'')+'" data-r="more">'+(my?'분류 ▾':'분류하기 ▾')+'</button>';
   if(al)h+='<button class="mini on" data-r="ack" data-rule="'+al.rule+'" data-b="'+esc(al.basis)+'">확인</button>';
   h+='</span></li>';
   if(ok('tpl'))h+=popHTML(x,al?al.rule:pickTpl(x,x.trial&&pend(x)?(x.n?'remind':'confirm'):'f1'));
@@ -364,7 +363,7 @@ function row(k,x,mode,al){
 function renderMy(k){
   const C=K[k],M=C.my(),t=today(),q=Q[k],hit=x=>!q||C.name(x).includes(q);
   const byId=new Map(C.list().map(x=>[String(x.id),x]));
-  const mine=Object.keys(M).map(id=>byId.get(id)).filter(Boolean);
+  const mine=k==='cs'?[]:Object.keys(M).map(id=>byId.get(id)).filter(Boolean);
   const due=mine.filter(x=>M[x.id].date&&M[x.id].date<=t&&!C.done(x)).sort((a,b)=>M[a.id].date.localeCompare(M[b.id].date));
   const dueIds=new Set(due.map(x=>x.id)),auto=autoAlerts(k).filter(a=>!dueIds.has(a.x.id));
   const items=[...auto.filter(a=>a.pri===0).map(a=>[a.x,a]),...due.map(x=>[x,null]),...auto.filter(a=>a.pri!==0).map(a=>[a.x,a])];
@@ -373,10 +372,10 @@ function renderMy(k){
   const iv=items.filter(([x])=>hit(x));
   $(k+'Due').innerHTML=iv.map(([x,a])=>row(k,x,'due',a)).join('')||'<li class="empty">'+(q&&items.length?'검색 결과가 없어요.':'지금 연락할 사람이 없어요.')+'</li>';
   const rest=mine.filter(hit).sort((a,b)=>(M[a.id].date||'9999').localeCompare(M[b.id].date||'9999')||C.key(a).localeCompare(C.key(b)));
-  $(k+'MyN').textContent=mine.length;
+  if(k==='rn'){$(k+'MyN').textContent=mine.length;
   $(k+'Chips').innerHTML='<button class="mini'+(G[k]?'':' on')+'" data-g2="'+k+':">전체 '+mine.length+'</button>'+GR[k].map(([g,l])=>{const n=mine.filter(x=>M[x.id].group===g).length;return '<button class="mini'+(G[k]===g?' on':'')+'" data-g2="'+k+':'+g+'">'+l+' '+n+'</button>'}).join('');
   const groups=GR[k].filter(([g])=>!G[k]||G[k]===g);
-  $(k+'My').innerHTML=groups.map(([g,l])=>{const L=rest.filter(x=>M[x.id].group===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>row(k,x,'my')).join(''):''}).join('')||'<li class="empty">'+(q?'검색 결과가 없어요.':mine.length?'이 분류에는 아직 없어요.':'아래 짐브릿지 전체를 펼쳐 줄마다 "분류하기"로 나눠 주세요.')+'</li>';
+  $(k+'My').innerHTML=groups.map(([g,l])=>{const L=rest.filter(x=>M[x.id].group===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>row(k,x,'my')).join(''):''}).join('')||'<li class="empty">'+(q?'검색 결과가 없어요.':mine.length?'이 분류에는 아직 없어요.':'아래 짐브릿지 전체를 펼쳐 줄마다 "분류하기"로 나눠 주세요.')+'</li>';}
   const all=C.list().filter(C.cur);
   let A=all.filter(hit).sort((a,b)=>C.key(a).localeCompare(C.key(b)));
   if(F[k]==='left')A=A.filter(x=>!M[x.id]);
