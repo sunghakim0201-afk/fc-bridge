@@ -117,10 +117,10 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 <div class="wrap" id="cs" hidden>
  <div class="srch"><input type="search" id="qcs" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
-  <section class="pn hot full"><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
+  <section class="pn hot full" hidden><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
   <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul></section>
   <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
-  <details class="pn full" id="csAllBox"><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
+  <details class="pn full" id="csAllBox" hidden><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
    <div style="height:6px"></div><ul id="csAll"></ul></details>
  </div>
 </div>
@@ -369,7 +369,7 @@ function renderMy(k){
   const due=mine.filter(x=>M[x.id].date&&M[x.id].date<=t&&!C.done(x)).sort((a,b)=>M[a.id].date.localeCompare(M[b.id].date));
   const dueIds=new Set(due.map(x=>x.id)),auto=autoAlerts(k).filter(a=>!dueIds.has(a.x.id));
   const items=[...auto.filter(a=>a.pri===0).map(a=>[a.x,a]),...due.map(x=>[x,null]),...auto.filter(a=>a.pri!==0).map(a=>[a.x,a])];
-  const left=items.filter(([x,a])=>a||M[x.id].last!==t).length,bd=$(k==='cs'?'bCs':'bRn');bd.textContent=left;bd.hidden=!left;
+  const left=items.filter(([x,a])=>a||M[x.id].last!==t).length,bd=$(k==='cs'?'bCs':'bRn');bd.textContent=left;bd.hidden=!left||k==='cs';
   $(k+'DueN').textContent=items.length;
   const iv=items.filter(([x])=>hit(x));
   $(k+'Due').innerHTML=iv.map(([x,a])=>row(k,x,'due',a)).join('')||'<li class="empty">'+(q&&items.length?'검색 결과가 없어요.':'지금 연락할 사람이 없어요.')+'</li>';
