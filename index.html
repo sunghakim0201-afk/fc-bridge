@@ -115,24 +115,24 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 </div>
 
 <div class="wrap" id="cs" hidden>
- <div class="srch"><input type="search" id="qcs" placeholder="이름 검색" aria-label="신규 상담 이름 검색"></div>
+ <div class="srch"><input type="search" id="qcs" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
-  <section class="pn hot full"><h2>오늘 연락 <b id="csDueN">0</b><span class="tag mute">내 명단</span></h2><ul id="csDue"></ul></section>
+  <section class="pn hot full"><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
   <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul></section>
   <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
-  <section class="pn full"><h2>내 명단 <b id="csMyN">0</b></h2><ul id="csMy"></ul></section>
-  <details class="pn full" id="csAllBox"><summary>짐브릿지 명단 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
-   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="cs:all">전체</button><button class="mini" data-f="cs:left">내 명단에 없는 사람</button></div><ul id="csAll"></ul></details>
+  <section class="pn full"><h2>분류한 회원 <b id="csMyN">0</b></h2><div class="pg" id="csChips" style="margin:2px 0 6px"></div><ul id="csMy"></ul></section>
+  <details class="pn full" id="csAllBox"><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
+   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="cs:all">전체</button><button class="mini" data-f="cs:left">미분류만</button></div><ul id="csAll"></ul></details>
  </div>
 </div>
 
 <div class="wrap" id="rn" hidden>
- <div class="srch"><input type="search" id="qrn" placeholder="이름 검색" aria-label="재등록 이름 검색"></div>
+ <div class="srch"><input type="search" id="qrn" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
-  <section class="pn hot full"><h2>오늘 연락 <b id="rnDueN">0</b><span class="tag mute">내 명단</span></h2><ul id="rnDue"></ul></section>
-  <section class="pn full"><h2>내 명단 <b id="rnMyN">0</b></h2><ul id="rnMy"></ul></section>
-  <details class="pn full" id="rnAllBox"><summary>짐브릿지 명단 (이번 달)&nbsp;<span class="tag mute" id="rnAllN">0</span><span class="tag mute" style="margin-left:6px">헬스권·스피닝권, 거부 제외</span></summary>
-   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:soon">만료 30일 안</button><button class="mini" data-f="rn:left">내 명단에 없는 사람</button></div><ul id="rnAll"></ul></details>
+  <section class="pn hot full"><h2>연락 필요 <b id="rnDueN">0</b></h2><ul id="rnDue"></ul></section>
+  <section class="pn full"><h2>분류한 회원 <b id="rnMyN">0</b></h2><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul></section>
+  <details class="pn full" id="rnAllBox"><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="rnAllN">0</span><span class="tag mute" style="margin-left:6px">헬스권·스피닝권, 거부 제외</span></summary>
+   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:left">미분류만</button></div><ul id="rnAll"></ul></details>
  </div>
 </div>
 <div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고 연락처·상담 메모는 오지 않아요. 완료·확인·자리 같은 표시는 이 브라우저에만 이름 없이 저장돼요.</p></div>
@@ -170,7 +170,7 @@ try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
 
-let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null,open=null,F={cs:'all',rn:'all'},Q={cs:'',rn:''};
+let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null,open=null,F={cs:'all',rn:'all'},G={cs:'',rn:''},Q={cs:'',rn:''};
 
 function say(t,err){$('msg').textContent=t||'';$('msg').classList.toggle('err',!!err)}
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3000)}
@@ -311,37 +311,53 @@ function render(failed){
   renderMy('rn');
 }
 
-/* ---------- 내 명단 (신규 상담 cs / 재등록 rn) ---------- */
-const GROUPS={confirmed:'확정 및 예정',recall:'재연락 필요',unsure:'애매'};
+/* ---------- 분류 (신규 상담 cs / 재등록 rn) ---------- */
+const GR={cs:[['confirmed','확정'],['plan','등록 예정'],['recall','재연락 필요'],['unsure','애매']],rn:[['confirmed','확정'],['plan','재등록 예정'],['recall','재연락 필요'],['unsure','애매']]};
+const gname=(k,g)=>(GR[k].find(x=>x[0]===g)||[0,''])[1];
 const rdone=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
 const dday=x=>{if(!x.ed)return '';const n=dd(x.ed);return n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n};
 const K={
  cs:{list:()=>cs,my:()=>S.myc,name:c=>c.nm,done:c=>rdone(c.status),cur:c=>(c.month||'')===today().slice(0,7)||(c.sd||c.vd||'').startsWith(today().slice(0,7)),
    key:c=>c.sd||c.vd||'9',col:c=>(c.sd||c.vd)?md(c.sd||c.vd)+(c.st?' '+c.st:''):'-',
-   tags:c=>kind(c)+(pend(c)?'':stTag(c.status)),info:c=>[c.visitPath,c.consultant,pend(c)?'미방문':''],myInfo:c=>[c.sd||c.vd?md(c.sd||c.vd)+' '+(pend(c)?'예정':'상담'):'',c.visitPath]},
+   tags:c=>kind(c)+(pend(c)?'':stTag(c.status)),info:c=>[c.visitPath,c.consultant,pend(c)?'미방문':'']},
  rn:{list:()=>rn,my:()=>S.my,name:x=>x.name,done:x=>rdone(x.renewalRegistrationStatus),cur:x=>(x.month||'')===today().slice(0,7),
    key:x=>x.ed||'9',col:x=>md(x.ed),
    tags:x=>'<span class="tag mute">'+esc(x.category||'')+'</span>'+(rdone(x.renewalRegistrationStatus)?'<span class="tag ok">'+esc(x.renewalRegistrationStatus)+'</span>':''),
-   info:x=>[x.membership,dday(x),rdone(x.renewalRegistrationStatus)?'':x.renewalRegistrationStatus],myInfo:x=>[x.membership,x.ed?md(x.ed)+' 만료('+dday(x)+')':'']}};
-function myRow(k,x,mode){
-  const C=K[k],my=C.my()[x.id],t=today(),called=my&&my.last===t,late=my&&my.date&&my.date<t,ok=mode!=='all';
-  let h='<li class="r'+(called&&ok?' dim':'')+'" data-k="'+k+'" data-rid="'+esc(x.id)+'">';
-  h+=ok?'<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'-')+'</span>':'<span class="t">'+esc(C.col(x))+'</span>';
+   info:x=>[x.membership,x.ed?md(x.ed)+' 만료('+dday(x)+')':'',rdone(x.renewalRegistrationStatus)?'':x.renewalRegistrationStatus]}};
+function autoAlerts(k){
+  if(k==='cs')return alerts().map(a=>({x:a.c,rule:a.rule,basis:a.basis,why:a.why,detail:a.detail,pri:a.pri,soft:a.soft}));
+  const out=[],t=today();
+  for(const x of rn){
+    if(rdone(x.renewalRegistrationStatus)||!x.ed)continue;const n=dd(x.ed),my=S.my[x.id];
+    if(n>15||n<-14||(x.reminders||[]).filter(Boolean).length>=3)continue;
+    if(my&&my.date&&my.date>t)continue;
+    if((S.ack[x.id]||{}).exp===x.ed)continue;
+    out.push({x,rule:'exp',basis:x.ed,why:n<0?'만료 지남':'만료 '+n+'일 전',detail:x.membership+' · '+md(x.ed)+' 만료',pri:n<=3?0:2,soft:n>7});
+  }
+  return out.sort((a,b)=>a.x.ed.localeCompare(b.x.ed));
+}
+function row(k,x,mode,al){
+  const C=K[k],my=C.my()[x.id],t=today(),called=my&&my.last===t,late=my&&my.date&&my.date<t,ok=key=>open===k+mode+x.id+key;
+  let h='<li class="r'+(called&&mode==='due'?' dim':'')+'" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">';
+  if(al)h+='<span class="rs'+(al.soft?' soft':'')+'">'+esc(al.why)+'</span>';
+  else if(mode==='all')h+='<span class="t">'+esc(C.col(x))+'</span>';
+  else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
   h+='<span class="n">'+esc(C.name(x))+'</span>'+C.tags(x);
-  if(ok&&k==='rn'&&my.group==='confirmed')h+='<span class="tag">확정</span>';
-  if(mode==='due'&&k==='rn'&&my.group!=='confirmed')h+='<span class="tag mute">'+esc(GROUPS[my.group]||'')+'</span>';
-  h+='<span class="m">'+esc((ok?[my.note,...C.myInfo(x)]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders);
-  if(!ok)h+=my?'<button class="mini on" data-r="go">내 명단 ✓</button>':'<button class="mini" data-r="add">+ 내 명단</button>';
-  else h+=(k==='cs'?'<button class="mini'+(open===k+x.id+'tpl'?' on':'')+'" data-r="tpl">문구 ▾</button>':'')+'<button class="mini'+(called?' on':' off')+'" data-r="call">'+(called?'연락함 ✓':'연락 전')+'</button><button class="mini'+(open===k+x.id?' on':'')+'" data-r="more">더보기 ▾</button>';
+  if(my&&mode!=='my')h+='<span class="tag'+(my.group==='confirmed'?'':' mute')+'">'+esc(gname(k,my.group))+'</span>';
+  h+='<span class="m">'+esc((al?[al.detail]:my&&mode!=='all'?[my.note,...C.info(x)]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders);
+  if(k==='cs'&&mode!=='all')h+='<button class="mini'+(ok('tpl')?' on':'')+'" data-r="tpl"'+(al?' data-rule="'+al.rule+'"':'')+'>문구 ▾</button>';
+  if(my&&mode!=='all'&&my.date&&my.date<=t)h+='<button class="mini'+(called?' on':' off')+'" data-r="call">'+(called?'연락함 ✓':'연락 전')+'</button>';
+  h+='<button class="mini'+(ok('')?' on':'')+'" data-r="more">'+(my?'분류 ▾':'분류하기 ▾')+'</button>';
+  if(al)h+='<button class="mini on" data-r="ack" data-rule="'+al.rule+'" data-b="'+esc(al.basis)+'">확인</button>';
   h+='</span></li>';
-  if(ok&&open===k+x.id+'tpl')h+=popHTML(x,pickTpl(x,x.trial&&pend(x)?(x.n?'remind':'confirm'):'f1')).replace('<li class="pop" data-id=','<li class="pop" data-tpl="1" data-id=');
-  if(ok&&open===k+x.id){
-    const d=n=>addD(t,n);
-    h+='<li class="pop" data-k="'+k+'" data-rid="'+esc(x.id)+'">'+(called?'<span class="tag mute" style="justify-self:start">다음 연락은 언제 할까요?</span>':'')+
-     '<div class="pg"><span>다음 연락</span><button class="mini" data-r="mv" data-d="'+d(1)+'">내일</button><button class="mini" data-r="mv" data-d="'+d(3)+'">3일 뒤</button><button class="mini" data-r="mv" data-d="'+d(7)+'">일주일 뒤</button><input type="date" data-rf2="date" value="'+esc(my.date||'')+'" aria-label="다음 연락 날짜" style="width:auto"></div>'+
-     (k==='rn'?'<div class="pg"><span>그룹</span>'+Object.entries(GROUPS).map(([g,l])=>'<button class="mini'+(my.group===g?' on':'')+'" data-r="grp" data-g="'+g+'">'+l+'</button>').join('')+'</div>':'')+
-     '<div class="pg"><span>메모</span><input data-rf2="note" value="'+esc(my.note||'')+'" placeholder="예: 월급날 연락" style="flex:1;width:auto"></div>'+
-     '<div class="pg"><span></span><button class="mini" data-r="del">내 명단에서 빼기</button><button class="mini on" data-r="close">닫기</button></div></li>';
+  if(ok('tpl'))h+=popHTML(x,al?al.rule:pickTpl(x,x.trial&&pend(x)?(x.n?'remind':'confirm'):'f1'));
+  if(ok('')){
+    const d=n=>addD(t,n),m=my||{};
+    h+='<li class="pop" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">'+(called?'<span class="tag mute" style="justify-self:start">다음 연락은 언제 할까요?</span>':'')+
+     '<div class="pg"><span>분류</span>'+GR[k].map(([g,l])=>'<button class="mini'+(m.group===g?' on':'')+'" data-r="grp" data-g="'+g+'">'+l+'</button>').join('')+'</div>'+
+     (my?'<div class="pg"><span>다음 연락</span><button class="mini" data-r="mv" data-d="'+d(0)+'">오늘</button><button class="mini" data-r="mv" data-d="'+d(1)+'">내일</button><button class="mini" data-r="mv" data-d="'+d(3)+'">3일 뒤</button><button class="mini" data-r="mv" data-d="'+d(7)+'">일주일 뒤</button><input type="date" data-rf2="date" value="'+esc(m.date||'')+'" aria-label="다음 연락 날짜" style="width:auto"></div>'+
+     '<div class="pg"><span>메모</span><input data-rf2="note" value="'+esc(m.note||'')+'" placeholder="예: 월급날 연락" style="flex:1;width:auto"></div>'+
+     '<div class="pg"><span></span><button class="mini" data-r="del">분류 해제</button><button class="mini on" data-r="close">닫기</button></div>':'<span class="tag mute" style="justify-self:start">분류를 고르면 다음 연락 날짜를 정할 수 있어요</span>')+'</li>';
   }
   return h;
 }
@@ -349,40 +365,41 @@ function renderMy(k){
   const C=K[k],M=C.my(),t=today(),q=Q[k],hit=x=>!q||C.name(x).includes(q);
   const byId=new Map(C.list().map(x=>[String(x.id),x]));
   const mine=Object.keys(M).map(id=>byId.get(id)).filter(Boolean);
-  const ord=(a,b)=>(M[a.id].date||'9999').localeCompare(M[b.id].date||'9999')||C.key(a).localeCompare(C.key(b));
-  const due=mine.filter(x=>M[x.id].date&&M[x.id].date<=t&&!C.done(x)).sort(ord);
-  const left=due.filter(x=>M[x.id].last!==t).length,bd=$(k==='cs'?'bCs':'bRn');bd.textContent=left;bd.hidden=!left;
-  const dv=due.filter(hit);
-  $(k+'DueN').textContent=due.length;
-  $(k+'Due').innerHTML=dv.map(x=>myRow(k,x,'due')).join('')||'<li class="empty">'+(q&&due.length?'검색 결과가 없어요.':'오늘 연락할 사람이 없어요.')+'</li>';
-  const rest=mine.filter(x=>!due.includes(x)&&hit(x)).sort(ord);
+  const due=mine.filter(x=>M[x.id].date&&M[x.id].date<=t&&!C.done(x)).sort((a,b)=>M[a.id].date.localeCompare(M[b.id].date));
+  const dueIds=new Set(due.map(x=>x.id)),auto=autoAlerts(k).filter(a=>!dueIds.has(a.x.id));
+  const items=[...auto.filter(a=>a.pri===0).map(a=>[a.x,a]),...due.map(x=>[x,null]),...auto.filter(a=>a.pri!==0).map(a=>[a.x,a])];
+  const left=items.filter(([x,a])=>a||M[x.id].last!==t).length,bd=$(k==='cs'?'bCs':'bRn');bd.textContent=left;bd.hidden=!left;
+  $(k+'DueN').textContent=items.length;
+  const iv=items.filter(([x])=>hit(x));
+  $(k+'Due').innerHTML=iv.map(([x,a])=>row(k,x,'due',a)).join('')||'<li class="empty">'+(q&&items.length?'검색 결과가 없어요.':'지금 연락할 사람이 없어요.')+'</li>';
+  const rest=mine.filter(hit).sort((a,b)=>(M[a.id].date||'9999').localeCompare(M[b.id].date||'9999')||C.key(a).localeCompare(C.key(b)));
   $(k+'MyN').textContent=mine.length;
-  const grouped=k==='rn'?Object.entries(GROUPS).map(([g,l])=>{const L=rest.filter(x=>(M[x.id].group||'recall')===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>myRow(k,x,'my')).join(''):''}).join(''):rest.map(x=>myRow(k,x,'my')).join('');
-  $(k+'My').innerHTML=grouped||'<li class="empty">'+(q?'검색 결과가 없어요.':mine.length?'나머지는 위 오늘 연락에 있어요.':'아래 짐브릿지 명단을 펼쳐 "+ 내 명단"으로 골라 주세요.')+'</li>';
+  $(k+'Chips').innerHTML='<button class="mini'+(G[k]?'':' on')+'" data-g2="'+k+':">전체 '+mine.length+'</button>'+GR[k].map(([g,l])=>{const n=mine.filter(x=>M[x.id].group===g).length;return '<button class="mini'+(G[k]===g?' on':'')+'" data-g2="'+k+':'+g+'">'+l+' '+n+'</button>'}).join('');
+  const groups=GR[k].filter(([g])=>!G[k]||G[k]===g);
+  $(k+'My').innerHTML=groups.map(([g,l])=>{const L=rest.filter(x=>M[x.id].group===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>row(k,x,'my')).join(''):''}).join('')||'<li class="empty">'+(q?'검색 결과가 없어요.':mine.length?'이 분류에는 아직 없어요.':'아래 짐브릿지 전체를 펼쳐 줄마다 "분류하기"로 나눠 주세요.')+'</li>';
   const all=C.list().filter(C.cur);
   let A=all.filter(hit).sort((a,b)=>C.key(a).localeCompare(C.key(b)));
-  if(F[k]==='soon')A=A.filter(x=>x.ed&&dd(x.ed)<=30&&dd(x.ed)>=-30);
   if(F[k]==='left')A=A.filter(x=>!M[x.id]);
   $(k+'AllN').textContent=all.length;
   if(q&&A.length)$(k+'AllBox').open=true;
   document.querySelectorAll('[data-f^="'+k+':"]').forEach(b=>b.classList.toggle('on',b.dataset.f===k+':'+F[k]));
-  $(k+'All').innerHTML=A.map(x=>myRow(k,x,'all')).join('')||'<li class="empty">해당하는 회원이 없어요.</li>';
+  $(k+'All').innerHTML=A.map(x=>row(k,x,'all')).join('')||'<li class="empty">해당하는 회원이 없어요.</li>';
 }
 document.addEventListener('click',async e=>{
   const f=e.target.closest('[data-f]');if(f){const[k,v]=f.dataset.f.split(':');F[k]=v;renderMy(k);return}
+  const g2=e.target.closest('[data-g2]');if(g2){const[k,v]=g2.dataset.g2.split(':');G[k]=v;renderMy(k);return}
   const b=e.target.closest('button[data-r]');if(!b)return;
   const li=b.closest('[data-rid]');if(!li)return;
-  const k=li.dataset.k,C=K[k],id=li.dataset.rid,x=C.list().find(r=>String(r.id)===id),a=b.dataset.r,t=today(),M=C.my();if(!x)return;
-  const my=M[id],nm=C.name(x);
-  if(a==='add'){M[id]={group:'recall',date:t,note:'',last:''};open=k+id;keep();toast(nm+'님을 내 명단에 넣었어요. 다음 연락 날짜를 골라 주세요.');renderMy(k);return}
-  if(a==='go'){open=k+id;renderMy(k);document.querySelector('#'+k+'Due [data-rid="'+CSS.escape(id)+'"],#'+k+'My [data-rid="'+CSS.escape(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  const k=li.dataset.k,m=li.dataset.m,C=K[k],id=li.dataset.rid,x=C.list().find(r=>String(r.id)===id),a=b.dataset.r,t=today(),M=C.my();if(!x)return;
+  const my=M[id],nm=C.name(x),o=k+m+id;
+  if(a==='more'){open=open===o?null:o;renderMy(k);return}
+  if(a==='tpl'){open=open===o+'tpl'?null:o+'tpl';popKey=null;renderMy(k);return}
+  if(a==='ack'){(S.ack[id]=S.ack[id]||{})[b.dataset.rule]=b.dataset.b;keep();toast(nm+'님 알림을 확인 처리했어요.');renderMy(k);return}
+  if(a==='grp'){if(my)my.group=b.dataset.g;else{M[id]={group:b.dataset.g,date:'',note:'',last:''};toast(nm+'님을 "'+gname(k,b.dataset.g)+'"(으)로 분류했어요. 다음 연락 날짜도 골라 주세요.')}keep();renderMy(k);return}
   if(!my)return;
-  if(a==='call'){if(my.last===t){open=open===k+id?null:k+id}else{my.last=t;open=k+id;toast(nm+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}}
-  else if(a==='more')open=open===k+id?null:k+id;
-  else if(a==='tpl'){open=open===k+id+'tpl'?null:k+id+'tpl';popKey=null}
+  if(a==='call'){if(my.last!==t){my.last=t;open=o;toast(nm+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}else open=open===o?null:o}
   else if(a==='mv'){my.date=b.dataset.d;open=null;toast(nm+'님 다음 연락 '+md(my.date))}
-  else if(a==='grp')my.group=b.dataset.g;
-  else if(a==='del'){if(b.dataset.sure){delete M[id];open=null}else{b.dataset.sure=1;b.textContent='정말 빼기';b.classList.add('off');return}}
+  else if(a==='del'){if(b.dataset.sure){delete M[id];open=null}else{b.dataset.sure=1;b.textContent='정말 해제';b.classList.add('off');return}}
   else if(a==='close')open=null;
   keep();renderMy(k);
 });
