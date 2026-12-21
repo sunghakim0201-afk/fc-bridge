@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://gym90fc.web.app; img-src data:; base-uri 'none'; form-action 'none'">
+<title>FC 짐브릿지 조회</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa3ab);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--redbg:light-dark(#fde6e3,#3a1714);--redink:light-dark(#b3170e,#ff8a80);--ok:light-dark(#03803c,#3ed27f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input,select{font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--panel);padding:20px 0 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(26px,4.5vw,36px);line-height:1.05;margin:0;font-weight:800}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{display:flex;gap:4px;margin-top:16px}
+nav button{border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute);font-weight:700;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.msg{padding:12px 0 0;font-size:15px;color:var(--mute)}
+.msg.err{color:var(--redink);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;padding:16px 0}
+.pn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pn.full{grid-column:1/-1}
+.pn.hot{border:2px solid var(--red)}
+.pn h2{font-size:18px;display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+.pn h2 b{font-size:30px;line-height:1}
+.pn.hot h2 b{color:var(--red)}
+ul{list-style:none;margin:0;padding:0}
+.r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.r:first-child{border-top:0}
+.r .t{flex:none;font-weight:800;font-variant-numeric:tabular-nums;min-width:46px}
+.r .n{font-weight:700}
+.r .m{color:var(--mute);font-size:14px;flex:1 1 160px}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.tag.red{background:var(--red);color:#fff;border-color:var(--red)}
+.tag.ok{color:var(--ok)}
+.tag.mute{color:var(--mute)}
+.rm{display:inline-flex;gap:3px}
+.rm i{font-style:normal;font-size:12px;font-weight:700;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line);color:var(--mute)}
+.rm i.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mute);border-top:0}
+.setup{max-width:640px;padding:28px 0 40px}
+.setup h2{font-size:22px;margin:0 0 8px}
+.setup p{color:var(--mute);margin:6px 0}
+.setup code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;font-size:14px}
+.setup label{display:grid;gap:4px;font-weight:700;margin:14px 0 8px}
+.note{font-size:13px;color:var(--mute);padding:4px 0 30px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>FC 짐브릿지 조회</h1>
+   <div class="ctl" id="ctl" hidden>
+    <select id="branch" aria-label="지점"></select>
+    <input type="month" id="month" aria-label="조회 월">
+    <select id="who" aria-label="담당자"><option value="">담당 전체</option></select>
+    <button type="button" id="reload">새로고침</button>
+    <button type="button" id="logout">연결 끊기</button>
+   </div>
+  </div>
+  <nav id="tabs" hidden>
+   <button type="button" data-t="cs" aria-selected="true">신규상담</button>
+   <button type="button" data-t="rn" aria-selected="false">재등록 관리</button>
+  </nav>
+ </div>
+</header>
+<div class="wrap"><div class="msg" id="msg" role="status"></div></div>
+
+<div class="wrap" id="setup">
+ <div class="setup">
+  <h2>짐브릿지 연결</h2>
+  <p>짐브릿지 계정으로 로그인하면 내 지점의 신규상담·재등록 관리 목록을 이 화면에서 볼 수 있어요. 목록은 이 브라우저 창에만 잠깐 보이고 어디에도 저장되지 않아요. 창을 닫거나 15분이 지나면 다시 연결해야 해요.</p>
+  <p>이 페이지 주소 (Redirect URI): <code id="here"></code></p>
+  <label id="cidBox">Client ID
+   <input id="cid" autocomplete="off" placeholder="관리자에게 받은 Client ID">
+  </label>
+  <button type="button" class="main" id="connect">짐브릿지로 로그인</button>
+ </div>
+</div>
+
+<div class="wrap" id="cs" hidden>
+ <div class="grid">
+  <section class="pn"><h2>오늘 상담 <b id="tdN">0</b></h2><ul id="td"></ul></section>
+  <section class="pn"><h2>다가오는 상담 <b id="upN">0</b><small class="tag mute">7일</small></h2><ul id="up"></ul></section>
+  <section class="pn hot full"><h2>연락 필요 <b id="alN">0</b></h2><ul id="al"></ul></section>
+  <section class="pn full"><h2>이번 달 전체 <b id="allN">0</b></h2><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>경로</th><th>예정</th><th>방문</th><th>상태</th><th>상담자</th><th>1·2·3차</th></tr></thead><tbody id="all"></tbody></table></div></section>
+ </div>
+</div>
+
+<div class="wrap" id="rn" hidden>
+ <div class="grid">
+  <section class="pn hot full"><h2>연락 필요 <b id="rnAlN">0</b><small class="tag mute">만료 30일 안 · 미등록</small></h2><ul id="rnAl"></ul></section>
+  <section class="pn full"><h2>이번 달 전체 <b id="rnAllN">0</b></h2><div class="scroll"><table><thead><tr><th>이름</th><th>종목</th><th>회원권</th><th>최종 만료일</th><th>재등록 상태</th><th>1·2·3차</th></tr></thead><tbody id="rnAll"></tbody></table></div></section>
+ </div>
+</div>
+<div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고, 연락처·상담 메모는 오지 않아요.</p></div>
+
+<script>
+{
+// 관리자에게 받은 Client ID를 여기에 넣으면 입력칸이 사라져요.
+const CLIENT_ID='';
+const API='https://gym90fc.web.app';
+const REDIRECT=location.origin+location.pathname;
+const PKCE='gymbridge.fc.pkce';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayS=()=>ymd(new Date());
+const D=s=>{const m=String(s||'').match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);return m?m[1]+'-'+pad(m[2])+'-'+pad(m[3]):''};
+const T=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m&&!(m[1]==='00'&&m[2]==='00')?pad(m[1])+':'+m[2]:''};
+const WD='일월화수목금토';
+const md=s=>{if(!s)return '-';const[y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d);return m+'/'+d+'('+WD[x.getDay()]+')'};
+const dd=s=>{const[y,m,d]=s.split('-').map(Number),t=new Date();return Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
+const addD=n=>{const t=new Date();t.setDate(t.getDate()+n);return ymd(t)};
+
+let session=null,cs=[],rn=[],tab='cs';
+
+function say(t,err){$('msg').textContent=t||'';$('msg').classList.toggle('err',!!err)}
+function cid(){if(CLIENT_ID)return CLIENT_ID;try{return localStorage.getItem('fc.clientId')||''}catch(e){return ''}}
+const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const nonce=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
+
+async function connect(){
+  const id=(CLIENT_ID||$('cid').value.trim());
+  if(!id){say('Client ID를 넣어 주세요.',true);$('cid').focus();return}
+  if(!CLIENT_ID)try{localStorage.setItem('fc.clientId',id)}catch(e){}
+  const state=nonce(),verifier=nonce();
+  const challenge=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  sessionStorage.setItem(PKCE,JSON.stringify({state,verifier}));
+  const q=new URLSearchParams({client_id:id,redirect_uri:REDIRECT,state,response_type:'code',code_challenge_method:'S256',code_challenge:challenge});
+  location.assign(API+'/fc/connect?'+q);
+}
+
+const ERR={400:'요청 값이 잘못됐어요.',401:'연결이 끝났어요. 다시 로그인해 주세요.',403:'권한이 없어요. 승인·지점·복귀 주소를 관리자에게 확인해 주세요.',429:'요청이 너무 많아요. 1분 뒤 다시 해 주세요.',500:'짐브릿지에서 조회하지 못했어요. 잠시 뒤 다시 해 주세요.'};
+class ApiErr extends Error{constructor(s,c){super(ERR[s]||('오류 '+s));this.status=s;this.code=c}}
+async function call(path,opt){
+  const r=await fetch(API+path,{...opt,redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new ApiErr(r.status,j?.error?.code);
+  return j;
+}
+
+async function finish(q){
+  history.replaceState(null,'',location.pathname);
+  let saved=null;try{saved=JSON.parse(sessionStorage.getItem(PKCE)||'null')}catch(e){}
+  sessionStorage.removeItem(PKCE);
+  if(q.get('error')){say('짐브릿지에서 연결을 거부했어요 ('+q.get('error')+').',true);return}
+  if(!saved||saved.state!==q.get('state')){say('연결 확인값이 맞지 않아요. 다시 로그인해 주세요.',true);return}
+  say('연결하는 중…');
+  try{
+    session=await call('/api/v1/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:cid(),redirect_uri:REDIRECT,grant_type:'authorization_code',code:q.get('code'),code_verifier:saved.verifier})});
+  }catch(e){say(e.message,true);return}
+  session.until=Date.now()+(session.expires_in||900)*1000;
+  const br=session.branches||[];
+  $('branch').innerHTML=br.map(b=>'<option>'+esc(b)+'</option>').join('');
+  $('branch').hidden=br.length<2;
+  $('setup').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;
+  await load();
+}
+
+async function all(kind,branch,month){
+  const out=[];let cursor=null,guard=0;
+  do{
+    const q=new URLSearchParams({branch,month,limit:'100'});if(cursor)q.set('cursor',cursor);
+    const j=await call('/api/v1/'+kind+'?'+q,{headers:{Authorization:'Bearer '+session.access_token}});
+    out.push(...(j.data||[]));cursor=j.nextCursor||null;
+  }while(cursor&&++guard<50);
+  return out;
+}
+
+async function load(){
+  if(!session)return;
+  if(Date.now()>session.until){logout('연결 시간(15분)이 끝났어요. 다시 로그인해 주세요.');return}
+  const branch=$('branch').value,month=$('month').value;
+  $('reload').disabled=true;say('불러오는 중…');
+  try{
+    const [a,b]=await Promise.all([all('consultations',branch,month),all('renewals',branch,month)]);
+    cs=a;rn=b;
+    const who=$('who').value,names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
+    $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===who?' selected':'')+'>'+esc(n)+'</option>').join('');
+    const left=Math.max(0,Math.round((session.until-Date.now())/60000));
+    say(branch+' '+month+' · '+new Date().toTimeString().slice(0,5)+' 기준 · 연결 '+left+'분 남음');
+    show();
+  }catch(e){
+    cs=[];rn=[];show(true);
+    if(e.status===401){logout(e.message);return}
+    say(e.message+' 목록은 표시하지 않았어요.',true);
+  }finally{$('reload').disabled=false}
+}
+
+function logout(m){
+  session=null;cs=[];rn=[];
+  ['td','up','al','all','rnAl','rnAll'].forEach(i=>$(i).innerHTML='');
+  $('setup').hidden=false;$('ctl').hidden=true;$('tabs').hidden=true;$('cs').hidden=true;$('rn').hidden=true;
+  say(m||'연결을 끊었어요.',!!m);
+}
+
+const rm=a=>'<span class="rm" title="1·2·3차 연락">'+[0,1,2].map(i=>'<i class="'+(a&&a[i]?'on':'')+'">'+(i+1)+'</i>').join('')+'</span>';
+const stTag=s=>{s=s||'';const c=/^등록|재등록/.test(s)&&!/거부|미/.test(s)?'ok':/미방문|미등록/.test(s)?'':'mute';return s?'<span class="tag '+c+'">'+esc(s)+'</span>':''};
+const nmTag=c=>(c.carriedOver?'<span class="tag mute">이월</span>':'');
+
+function show(failed){
+  $('cs').hidden=failed||tab!=='cs';$('rn').hidden=failed||tab!=='rn';
+  if(failed)return;
+  const t=todayS(),who=$('who').value;
+  const C=cs.filter(c=>!who||c.consultant===who).map(c=>({...c,sd:D(c.scheduledDate),st:T(c.scheduledTime),vd:D(c.visitDate)}));
+  const row=(c,tt,why)=>'<li class="r"><span class="t">'+esc(tt)+'</span><span class="n">'+esc(c.name)+'</span>'+(why||'')+'<span class="tag mute">'+esc(c.category||'')+'</span>'+nmTag(c)+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span>'+rm(c.reminders)+'</li>';
+  const pend=c=>(c.registrationStatus||'미방문')==='미방문';
+  const td=C.filter(c=>c.sd===t).sort((a,b)=>(a.st||'99').localeCompare(b.st||'99'));
+  $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--',stTag(pend(c)?'':c.registrationStatus))).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
+  const up=C.filter(c=>pend(c)&&c.sd>t&&c.sd<=addD(7)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
+  $('upN').textContent=up.length;$('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">7일 안에 잡힌 상담이 없어요.</li>';
+  const al=[];
+  for(const c of C){
+    const r=c.reminders||[],n=r.filter(Boolean).length;
+    if(pend(c)&&c.sd&&c.sd<t)al.push([0,c,'결과 입력',md(c.sd)+' 예정, 아직 미방문']);
+    else if(c.registrationStatus==='미등록'&&n<3){const base=c.vd||c.sd;if(base&&base<t)al.push([1,c,(n+1)+'차 연락',md(base)+' 상담 후 미등록'])}
+  }
+  al.sort((a,b)=>a[0]-b[0]||(a[1].vd||a[1].sd).localeCompare(b[1].vd||b[1].sd));
+  $('alN').textContent=al.length;
+  $('al').innerHTML=al.map(([,c,w,d])=>'<li class="r"><span class="tag red">'+esc(w)+'</span><span class="n">'+esc(c.name)+'</span><span class="tag mute">'+esc(c.category||'')+'</span><span class="m">'+esc(d+(c.consultant?' · '+c.consultant:''))+'</span>'+rm(c.reminders)+'</li>').join('')||'<li class="empty">지금 연락할 사람이 없어요.</li>';
+  const S=[...C].sort((a,b)=>(a.sd||a.vd||'9').localeCompare(b.sd||b.vd||'9'));
+  $('allN').textContent=S.length;
+  $('all').innerHTML=S.map(c=>'<tr><td><b>'+esc(c.name)+'</b> '+nmTag(c)+'</td><td>'+esc(c.category)+'</td><td>'+esc(c.visitPath)+'</td><td>'+esc(c.sd?md(c.sd)+' '+c.st:'-')+'</td><td>'+esc(c.vd?md(c.vd):'-')+'</td><td>'+stTag(c.registrationStatus)+'</td><td>'+esc(c.consultant)+'</td><td>'+rm(c.reminders)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">이 달 신규상담이 없어요.</td></tr>';
+
+  const R=rn.map(x=>({...x,ed:D(x.finalExpiryDate)})).sort((a,b)=>(a.ed||'9').localeCompare(b.ed||'9'));
+  const done=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
+  const ra=R.filter(x=>!done(x.renewalRegistrationStatus)&&x.ed&&dd(x.ed)<=30&&(x.reminders||[]).filter(Boolean).length<3);
+  $('rnAlN').textContent=ra.length;
+  $('rnAl').innerHTML=ra.map(x=>{const n=dd(x.ed);return '<li class="r"><span class="tag '+(n<=15?'red':'mute')+'">'+(n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n)+'</span><span class="n">'+esc(x.name)+'</span><span class="tag mute">'+esc(x.category||'')+'</span>'+nmTag(x)+'<span class="m">'+esc([x.membership,md(x.ed)+' 만료',x.renewalRegistrationStatus].filter(Boolean).join(' · '))+'</span>'+rm(x.reminders)+'</li>'}).join('')||'<li class="empty">지금 연락할 재등록 대상이 없어요.</li>';
+  $('rnAllN').textContent=R.length;
+  $('rnAll').innerHTML=R.map(x=>'<tr><td><b>'+esc(x.name)+'</b> '+nmTag(x)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.membership)+'</td><td>'+esc(x.ed?md(x.ed):'-')+'</td><td>'+stTag(x.renewalRegistrationStatus)+'</td><td>'+rm(x.reminders)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">이 달 재등록 관리 대상이 없어요.</td></tr>';
+}
+
+$('here').textContent=REDIRECT;
+if(CLIENT_ID)$('cidBox').hidden=true;else $('cid').value=cid();
+$('month').value=todayS().slice(0,7);
+$('connect').addEventListener('click',()=>connect().catch(()=>say('연결을 시작하지 못했어요.',true)));
+$('reload').addEventListener('click',load);
+$('month').addEventListener('change',load);
+$('branch').addEventListener('change',load);
+$('who').addEventListener('change',()=>show());
+$('logout').addEventListener('click',()=>logout());
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));show()});
+addEventListener('pagehide',()=>{session=null;cs=[];rn=[]});
+const q=new URLSearchParams(location.search);
+if(q.has('code')||q.has('error'))finish(q);
+}
+</script>
+</body>
+</html>
