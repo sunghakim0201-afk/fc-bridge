@@ -50,7 +50,7 @@ ul{list-style:none;margin:0;padding:0}
 .r .b{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
 .tag.red{background:var(--red);color:#fff;border-color:var(--red)}
-.tag.ok{color:var(--ok)}.tag.mute{color:var(--mute)}.tag.spin{color:var(--spin)}
+.tag.ok{color:var(--ok)}.tag.mute{color:var(--mute)}.tag.spin{color:var(--spin)}.tag.nv{color:#03a94d}.tag.vp{color:#6b6bd6}
 .rs{flex:none;font-size:12px;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--redbg);color:var(--redink);white-space:nowrap}
 .rs.soft{background:var(--panel);color:var(--ink)}
 .ic{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:17px;font-weight:800;display:inline-grid;place-items:center}
@@ -61,6 +61,7 @@ ul{list-style:none;margin:0;padding:0}
 .mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh .sp{flex:1}.mh .cnt{font-size:15px;color:var(--mute)}.mh .cnt b{font-size:22px;color:var(--ink);margin-right:2px}.mh>b{font-size:17px;min-width:52px;text-align:center}.mh{gap:6px}
 .dp.over{color:var(--mute,#999)}.dp.near{color:#d33;font-weight:700}
 .r.one .dp{flex:none;min-width:40px}
+.st{margin-left:auto;display:flex;gap:4px;flex:none}.st+.b{margin-left:6px}.st .tag.unk{color:var(--mute);border-style:dashed}
 .r.one{flex-wrap:nowrap}.r.one .n{font-size:14px;flex:none}.r.one .tag{font-size:11px;padding:0 6px;flex:none}.r.one .m{order:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.r.one .b{flex:none}
 @media(max-width:600px){.r.one .m{order:0;flex-basis:0;font-size:12px}}
 .mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:99px;white-space:nowrap}
@@ -340,7 +341,7 @@ function render(failed){
   const x=dt(today());$('todayLbl').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+')';
   if(failed)return;
   const t=today(),M=t.slice(0,7),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
-  const row=(c,tt,late,prev)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'">'+(prev&&c.sd?'<small class="dp">D+'+Math.max(0,-dd(c.sd))+'</small>':'')+'<span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)||(prev&&c.status==='미등록')?'':stTag(c.status))+(c.moved?'<span class="tag red">일정 변경</span>':'')+'<span class="m">'+esc(c.visitPath||'')+'</span><span class="b">'+finBtn(c)+edBtn(c)+(prev?delBtn(c):'')+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'');
+  const row=(c,tt,late,prev)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'">'+(prev&&c.sd?'<small class="dp">D+'+Math.max(0,-dd(c.sd))+'</small>':'')+'<span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(c.visitPath?'<span class="tag '+(/네이버/.test(c.visitPath)?'nv':'vp')+'">'+esc(c.visitPath)+'</span>':'')+(pend(c)||(prev&&c.status==='미등록')?'':stTag(c.status))+(c.moved?'<span class="tag red">일정 변경</span>':'')+'<span class="b">'+finBtn(c)+edBtn(c)+(prev?delBtn(c):'')+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'');
   const trialNm=new Set(cs.filter(c=>c.trial).map(c=>c.nm));
   const consult=c=>!c.trial&&!trialNm.has(c.nm);
   const hit=c=>!S.hide[c.id]&&(!Q.cs||c.nm.includes(Q.cs));
@@ -355,10 +356,10 @@ function render(failed){
   $('trN').textContent=tr.length;
   $('tr').innerHTML=days.map(d=>{const L=trialsOn(d).filter(c=>!S.fin[c.id]&&hit(c)),sent=S.coach[d],soon=d<=addD(t,1);
     return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini on" data-coach="'+d+'">강사 전달 ✓</button>':'<button class="mini'+(soon?' off':'')+'" data-cc="'+d+'">강사 전달 복사</button>')+'</div><ul>'+
-     L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span>'+(c.moved?'<span class="tag red">일정 변경</span>':'')+'<span class="m">'+esc((S.seat[c.id]?'#'+S.seat[c.id]:'자리 ?')+' · 경험 '+(S.exp[c.id]||'?'))+'</span><span class="b">'+finBtn(c)+edBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
+     L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span>'+(c.moved?'<span class="tag red">일정 변경</span>':'')+seatTags(c,1)+'<span class="b">'+finBtn(c)+edBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
   const pt=cs.filter(c=>hit(c)&&c.trial&&c.sd&&!rdone(c.status)&&((S.fin[c.id]&&c.sd<=addD(t,14))||(c.sd<t&&c.sd.startsWith(M)))).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
   $('ptB').textContent=(S.ptOpen?'이전 체험 접기 ▴':'이전 체험 '+pt.length+'명 보기 ▾');$('ptB').classList.toggle('on',S.ptOpen);$('pt').hidden=!S.ptOpen;
-  $('pt').innerHTML=pt.map(c=>'<li class="r" data-id="'+esc(c.id)+'"><small class="dp">D+'+Math.max(0,-dd(c.sd))+'</small><span class="t">'+esc(md(c.sd)+' '+c.st)+'</span><span class="n">'+esc(c.nm)+'</span><span class="m">'+esc([(S.seat[c.id]?'#'+S.seat[c.id]:''),S.exp[c.id]?'경험 '+S.exp[c.id]:''].filter(Boolean).join(' · '))+'</span><span class="b">'+finBtn(c)+edBtn(c)+delBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')||'<li class="empty">아직 없어요.</li>';
+  $('pt').innerHTML=pt.map(c=>'<li class="r" data-id="'+esc(c.id)+'"><small class="dp">D+'+Math.max(0,-dd(c.sd))+'</small><span class="t">'+esc(md(c.sd)+' '+c.st)+'</span><span class="n">'+esc(c.nm)+'</span>'+seatTags(c,0)+'<span class="b">'+finBtn(c)+edBtn(c)+delBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')||'<li class="empty">아직 없어요.</li>';
   renderMy('cs');
   // 재등록
   renderMy('rn');
@@ -368,6 +369,7 @@ function render(failed){
 const GR={cs:[['confirmed','확정'],['plan','등록 예정'],['recall','재연락 필요'],['unsure','애매']],rn:[['confirmed','확정'],['plan','재등록 예정'],['recall','재연락 필요'],['unsure','애매']]};
 const gname=(k,g)=>(GR[k].find(x=>x[0]===g)||[0,''])[1];
 const rdone=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
+const seatTags=(c,unk)=>{const a=S.seat[c.id]?'#'+S.seat[c.id]+'번':unk?'자리 ?':'',b=S.exp[c.id]?'경험 '+S.exp[c.id]:unk?'경험 ?':'';return '<span class="st">'+[a,b].filter(Boolean).map(v=>'<span class="tag'+(/\?/.test(v)?' unk':'')+'">'+esc(v)+'</span>').join('')+'</span>'};
 const dday=x=>{if(!x.ed)return '';const n=dd(x.ed);return n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n};
 const K={
  cs:{list:()=>cs,my:()=>S.myc,name:c=>c.nm,done:c=>rdone(c.status),cur:c=>(c.month||'')===today().slice(0,7)||(c.sd||c.vd||'').startsWith(today().slice(0,7)),
