@@ -109,7 +109,7 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 <div class="wrap" id="setup">
  <div class="setup">
   <h2>짐브릿지 연결</h2>
-  <p>짐브릿지 계정으로 로그인하면 내 지점의 신규상담·재등록 관리 목록을 읽어 와요. 회원 명단은 이 창에만 잠깐 있고 어디에도 저장되지 않아요. 창을 닫거나 15분이 지나면 다시 로그인해야 해요.</p>
+  <p>짐브릿지 계정으로 로그인하면 내 지점의 신규상담·재등록 관리 목록을 읽어 와요. 회원 명단은 이 창에만 잠깐 있고 어디에도 저장되지 않아요. 로그인하면 최대 12시간 동안 다시 열어도 자동으로 이어져요.</p>
   <label id="cidBox">Client ID<input id="cid" autocomplete="off" placeholder="관리자에게 받은 Client ID"></label>
   <button type="button" class="main" id="connect">짐브릿지로 로그인</button>
  </div>
@@ -178,13 +178,18 @@ const cid=()=>CLIENT_ID||$('cid').value.trim();
 const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const nonce=()=>b64u(crypto.getRandomValues(new Uint8Array(32)));
 
-async function connect(){
+async function connect(resume){
   const id=cid();if(!id){say('Client ID를 넣어 주세요.',true);return}
   const state=nonce(),verifier=nonce();
   const challenge=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
-  sessionStorage.setItem(PKCE,JSON.stringify({state,verifier,id}));
-  location.assign(API+'/fc/connect?'+new URLSearchParams({client_id:id,redirect_uri:REDIRECT,state,response_type:'code',code_challenge_method:'S256',code_challenge:challenge}));
+  sessionStorage.setItem(PKCE,JSON.stringify({state,verifier,id,resume:!!resume}));
+  const q={client_id:id,redirect_uri:REDIRECT,state,response_type:'code',code_challenge_method:'S256',code_challenge:challenge};
+  if(resume){q.prompt='none';q.session_id=resume.session_id}
+  location.assign(API+'/fc/connect?'+new URLSearchParams(q));
 }
+const RKEY=()=>'gymbridge.fc.resume.'+cid();
+function getResume(){try{const r=JSON.parse(localStorage.getItem(RKEY())||'null');return r&&r.session_id&&r.expires_at>Date.now()?r:null}catch(e){return null}}
+function dropResume(){try{localStorage.removeItem(RKEY())}catch(e){}}
 const ERR={400:'요청 값이 잘못됐어요.',401:'연결이 끝났어요. 다시 로그인해 주세요.',403:'권한이 없어요. 승인·지점·복귀 주소를 관리자에게 확인해 주세요.',429:'요청이 너무 많아요. 1분 뒤 다시 해 주세요.',500:'짐브릿지에서 조회하지 못했어요. 잠시 뒤 다시 해 주세요.'};
 class ApiErr extends Error{constructor(s){super(ERR[s]||('오류 '+s));this.status=s}}
 async function call(path,opt){
@@ -197,12 +202,13 @@ async function finish(q){
   history.replaceState(null,'',location.pathname);
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem(PKCE)||'null')}catch(e){}
   sessionStorage.removeItem(PKCE);
-  if(q.get('error')){say('짐브릿지에서 연결을 거부했어요 ('+q.get('error')+').',true);return}
+  if(q.get('error')){dropResume();say(saved&&saved.resume?'자동 연결이 끝났어요. 다시 로그인해 주세요.':'짐브릿지에서 연결을 거부했어요 ('+q.get('error')+').',!(saved&&saved.resume));return}
   if(!saved||saved.state!==q.get('state')){say('연결 확인값이 맞지 않아요. 다시 로그인해 주세요.',true);return}
   say('연결하는 중…');
   try{session=await call('/api/v1/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:saved.id||cid(),redirect_uri:REDIRECT,grant_type:'authorization_code',code:q.get('code'),code_verifier:saved.verifier})})}
   catch(e){say(e.message,true);return}
-  session.until=Date.now()+(session.expires_in||900)*1000;
+  session.until=session.expires_at||Date.now()+(session.expires_in||900)*1000;
+  if(session.session_id)try{localStorage.setItem(RKEY(),JSON.stringify({session_id:session.session_id,expires_at:session.until}))}catch(e){}
   const br=session.branches||[];
   $('branch').innerHTML=br.map(b=>'<option>'+esc(b)+'</option>').join('');$('branch').hidden=br.length<2;
   $('setup').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;
@@ -219,26 +225,30 @@ async function pages(kind,branch,month){
 const uniq=list=>{const m=new Map();for(const x of list){const p=m.get(x.id);if(!p||(x.month||'')>(p.month||''))m.set(x.id,x)}return [...m.values()]};
 async function load(quiet){
   if(!session)return;
-  if(Date.now()>session.until){logout('연결 시간(15분)이 끝났어요. 다시 로그인해 주세요.');return}
-  const br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-1),m0,monthOf(m0,1)];
+  if(Date.now()>session.until){dropResume();logout('연결 시간이 끝났어요. 다시 로그인해 주세요.');return}
+  const my=++gen,br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-1),m0,monthOf(m0,1)];
   $('reload').disabled=true;if(!quiet)say('불러오는 중…');
   try{
     const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...ms.map(m=>pages('renewals',br,m))]);
+    if(gen!==my||!session)return;
     cs=uniq(r.slice(0,3).flat()).filter(c=>!/거부/.test(c.registrationStatus||'')).map(normC);
     rn=uniq(r.slice(3).flat()).filter(x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')).map(x=>({...x,ed:D(x.finalExpiryDate)}));
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
     $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
-    say(br+' · '+new Date().toTimeString().slice(0,5)+' 기준 · 연결 '+Math.max(0,Math.round((session.until-Date.now())/60000))+'분 남음');
+    say(br+' · '+new Date().toTimeString().slice(0,5)+' 기준 · 연결 '+left(session.until));
     render();
   }catch(e){
-    if(e.status===401){logout(e.message);return}
+    if(gen!==my)return;
+    if(e.status===401||e.status===403){dropResume();logout(e.message);return}
     cs=[];rn=[];render(true);say(e.message+' 목록은 표시하지 않았어요.',true);
   }finally{$('reload').disabled=false}
 }
+const left=u=>{const m=Math.max(0,Math.round((u-Date.now())/60000));return m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분 남음':m+'분 남음'};
+let gen=0;
 function logout(m){
-  session=null;cs=[];rn=[];clearInterval(timer);
-  ['td','up','tr','csDue','csMy','csAll','rnDue','rnMy','rnAll'].forEach(i=>$(i).innerHTML='');
+  gen++;session=null;cs=[];rn=[];clearInterval(timer);
+  ['td','up','pv','tr','csDue','csAll','rnDue','rnMy','rnAll'].forEach(i=>{const e=$(i);if(e)e.innerHTML=''});
   $('setup').hidden=false;$('ctl').hidden=true;$('tabs').hidden=true;$('cs').hidden=true;$('rn').hidden=true;$('bCs').hidden=$('bRn').hidden=true;
   say(m||'연결을 끊었어요.',!!m);
 }
@@ -434,12 +444,14 @@ $('connect').addEventListener('click',()=>connect().catch(()=>say('연결을 시
 $('reload').addEventListener('click',()=>load());
 $('branch').addEventListener('change',()=>load());
 $('who').addEventListener('change',()=>{S.who=$('who').value;keep();render()});
-$('logout').addEventListener('click',()=>logout());
+$('logout').addEventListener('click',async()=>{const tk=session&&session.access_token;dropResume();logout();if(tk)try{await call('/api/v1/revoke',{method:'POST',headers:{Authorization:'Bearer '+tk}})}catch(e){}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
-addEventListener('pagehide',()=>{session=null;cs=[];rn=[]});
+addEventListener('pagehide',()=>{gen++;session=null;cs=[];rn=[]});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 prune();render(true);
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error'))finish(q);
+else if(getResume()){say('이전 연결을 이어 가는 중…');connect(getResume()).catch(()=>say('연결을 시작하지 못했어요.',true))}
 }
 </script>
 </body>
