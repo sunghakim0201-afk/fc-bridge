@@ -259,7 +259,7 @@ const uniq=list=>{const m=new Map();for(const x of list){const p=m.get(x.id);if(
 async function load(quiet){
   if(!session)return;
   if(Date.now()>session.until){dropResume();logout('연결 시간이 끝났어요. 다시 로그인해 주세요.');return}
-  const my=++gen,br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-2),monthOf(m0,-1),m0,monthOf(m0,1)];
+  const my=++gen,br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-1),m0,monthOf(m0,1)];
   $('reload').disabled=true;if(!quiet)say('불러오는 중…');
   try{
     if(!S.rnMon)S.rnMon=m0;
@@ -370,7 +370,7 @@ function render(failed){
   $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
   const up=cs.filter(c=>consult(c)&&hit(c)&&!S.fin[c.id]&&pend(c)&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
   $('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>';
-  const pv=cs.filter(c=>hit(c)&&c.sd&&!rdone(c.status)&&c.n<3&&consult(c)&&((S.fin[c.id]&&c.sd<=addD(t,14))||c.sd<t)).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
+  const pv=cs.filter(c=>hit(c)&&c.sd&&!rdone(c.status)&&c.n<3&&(c.month||c.sd.slice(0,7))===M&&consult(c)&&(S.fin[c.id]||c.sd<t)).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
   $('pvB').textContent=(S.pvOpen?'이전 상담 접기 ▴':'이전 상담 '+pv.length+'명 보기 ▾');$('pvB').classList.toggle('on',S.pvOpen);$('pv').hidden=!S.pvOpen;$('pv').innerHTML=pv.map(c=>row(c,md(c.sd)+' '+c.st,false,true)).join('')||'<li class="empty">아직 없어요.</li>';
   // 체험
   const tr=cs.filter(c=>hit(c)&&c.trial&&pend(c)&&!S.fin[c.id]&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
@@ -378,7 +378,7 @@ function render(failed){
   $('tr').innerHTML=days.map(d=>{const L=trialsOn(d).filter(c=>!S.fin[c.id]&&hit(c)),sent=S.coach[d],soon=d<=addD(t,1);
     return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini sm on" data-coach="'+d+'" title="강사에게 보낼 글 다시 복사">전달 완료 ✓</button>':'<button class="mini sm'+(soon?' off':'')+'" data-cc="'+d+'" title="강사에게 보낼 글 복사">전달하기</button>')+'</div><ul>'+
      L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span>'+(c.moved?'<span class="tag red">일정 변경</span>':'')+seatTags(c,1)+'<span class="b">'+finBtn(c)+edBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
-  const pt=cs.filter(c=>hit(c)&&c.trial&&c.sd&&!rdone(c.status)&&c.n<3&&((S.fin[c.id]&&c.sd<=addD(t,14))||c.sd<t)).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
+  const pt=cs.filter(c=>hit(c)&&c.trial&&c.sd&&!rdone(c.status)&&c.n<3&&(c.month||c.sd.slice(0,7))===M&&(S.fin[c.id]||c.sd<t)).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
   $('ptB').textContent=(S.ptOpen?'이전 체험 접기 ▴':'이전 체험 '+pt.length+'명 보기 ▾');$('ptB').classList.toggle('on',S.ptOpen);$('pt').hidden=!S.ptOpen;
   $('pt').innerHTML=pt.map(c=>'<li class="r" data-id="'+esc(c.id)+'"><small class="dp">D+'+Math.max(0,-dd(c.sd))+'</small><span class="t">'+esc(md(c.sd)+' '+c.st)+'</span><span class="n">'+esc(c.nm)+'</span>'+seatTags(c,0)+'<span class="b">'+finBtn(c)+edBtn(c)+delBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')||'<li class="empty">아직 없어요.</li>';
   renderMy('cs');
