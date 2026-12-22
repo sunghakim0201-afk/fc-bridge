@@ -147,6 +147,7 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 .tbs{width:1px;height:20px;background:var(--line);margin:0 4px}
 .fh .fbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.fh .cv{font-size:12px;color:var(--mute)}
 .fd.closed .mh #tpAdd{display:none}
+.nbody{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -203,8 +204,8 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 <div class="wrap" id="mm" hidden>
  <p class="hint">메모와 문구는 이 PC 브라우저에만 저장돼요. 쓰는 대로 자동 저장되고, 브라우저 기록을 지우면 사라지니 가끔 백업해 두세요.</p>
  <div class="grid">
-  <section class="pn full fd" data-fd="know"><h2 class="fh"><button type="button" class="fbtn" aria-expanded="true">알아두기 <span class="cv">▴</span></button> <span class="sv" id="svKnow"></span></h2><div class="fb"><div class="tb" data-for="mKnow"><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div><div id="mKnow" class="mt sm" contenteditable="true" data-ph="휴가일, 스피닝 채널처럼 늘 보는 내용"></div></div></section>
-  <section class="pn full fd" data-fd="memo"><h2 class="fh"><button type="button" class="fbtn" aria-expanded="true">메모 <span class="cv">▴</span></button> <span class="sv" id="svMemo"></span></h2><div class="fb"><div class="tb" data-for="mMemo"><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div><div id="mMemo" class="mt" contenteditable="true" data-ph="자유롭게 적어 두세요"></div></div></section>
+  <section class="pn full fd" data-fd="know"><h2 class="fh"><button type="button" class="fbtn" aria-expanded="true">Check <span class="cv">▴</span></button> <span class="sv" id="svKnow"></span></h2><div class="fb"><div class="tb" data-for="mKnow"><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div><div id="mKnow" class="mt sm" contenteditable="true" data-ph="휴가일, 스피닝 채널처럼 늘 보는 내용"></div></div></section>
+  <section class="pn full fd" data-fd="memo"><div class="mh"><h2 class="fh" style="margin:0"><button type="button" class="fbtn" aria-expanded="true">메모 <b id="ntN">0</b> <span class="cv">▴</span></button> <span class="sv" id="svMemo"></span></h2><span class="sp"></span><button type="button" class="mini" id="ntAdd">+ 메모 추가</button></div><div class="fb"><ul id="ntL"></ul></div></section>
   <section class="pn full fd" data-fd="tp"><div class="mh"><h2 class="fh" style="margin:0"><button type="button" class="fbtn" aria-expanded="true">자주 쓰는 문구 <span class="cv">▴</span></button></h2><span class="sp"></span><button type="button" class="mini" id="tpAdd">+ 문구 추가</button></div><div class="fb"><div class="pg" id="tpCats" style="margin:8px 0 2px"></div><ul id="tpL"></ul></div></section>
  </div>
  <div class="pg" style="margin-top:10px"><button type="button" class="mini sm" id="bkOut">백업 파일 받기</button><label class="mini sm" style="display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);background:#fff">백업 불러오기<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
@@ -588,7 +589,7 @@ const saveMM=k=>{clearTimeout(mmT[k]);mmT[k]=setTimeout(()=>{try{localStorage.se
 const holes=b=>[...new Set((b.match(/\{[^{}\n]{1,12}\}/g)||[]))];
 function renderMemo(){
   if(document.activeElement!==$('mKnow')&&$('mKnow').innerHTML!==MM.knowH)$('mKnow').innerHTML=MM.knowH;
-  if(document.activeElement!==$('mMemo')&&$('mMemo').innerHTML!==MM.memoH)$('mMemo').innerHTML=MM.memoH;
+  renderNotes();
   document.querySelectorAll('#mm .fd').forEach(sec=>{const k=sec.dataset.fd,c=!!MM.fold[k];sec.classList.toggle('closed',c);const b=sec.querySelector('.fbtn');b.setAttribute('aria-expanded',!c);b.querySelector('.cv').textContent=c?'▾':'▴';sec.querySelector('.fb').hidden=c});
   $('tpCats').innerHTML=catEd?Object.keys(TPC).map(k=>'<input class="catIn" data-k="'+k+'" value="'+esc(TPC[k])+'" maxlength="12" aria-label="탭 이름">').join('')+'<button class="mini on" data-ce="save">저장</button><button class="mini" data-ce="cancel">취소</button>'
     :Object.keys(TPC).map(k=>'<button class="mini'+(k===tpCat?' on':'')+'" data-c="'+k+'">'+esc(TPC[k])+' '+MM.tpl.filter(x=>x.c===k).length+'</button>').join('')+'<button class="ic" data-ce="edit" aria-label="탭 이름 바꾸기" title="탭 이름 바꾸기">✎</button>';
@@ -600,6 +601,7 @@ function renderMemo(){
       (tpFill===x.id?'<div class="fill">'+hs.map(h=>'<label>'+esc(h.slice(1,-1))+'<input data-h="'+esc(h)+'"></label>').join('')+'<button class="mini on" data-x="fillgo">채워서 복사</button></div>':'')+'</li>'}).join('')||'<li class="empty">아직 문구가 없어요.</li>';
 }
 const copyTxt=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
+const TBH='<div class="tb"><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div>';
 const OKT=new Set(['B','STRONG','I','EM','U','S','BR','DIV','P','SPAN','FONT','UL','OL','LI']);
 function clean(html){const t=document.createElement('template');t.innerHTML=html;
   (function walk(n){for(const c of [...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1||!OKT.has(c.tagName)){if(c.nodeType===1&&!/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|svg|SVG|MATH)$/.test(c.tagName)){walk(c);c.replaceWith(...c.childNodes)}else c.remove();continue}
@@ -611,18 +613,32 @@ function clean(html){const t=document.createElement('template');t.innerHTML=html
   return t.innerHTML}
 const txt2h=v=>esc(v).replace(/\n/g,'<br>');
 if(MM.knowH==null)MM.knowH=txt2h(MM.know||'');if(MM.memoH==null)MM.memoH=txt2h(MM.memo||'');if(!MM.fold)MM.fold={};
-MM.knowH=clean(MM.knowH);MM.memoH=clean(MM.memoH);
-for(const[id,key,sv]of[['mKnow','knowH','svKnow'],['mMemo','memoH','svMemo']]){const ed=$(id);
-  ed.addEventListener('input',()=>{MM[key]=clean(ed.innerHTML);MM[key==='knowH'?'know':'memo']=ed.innerText;saveMM(sv)});
-  ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});}
-document.querySelectorAll('#mm .tb').forEach(tb=>{tb.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
-  tb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ed=$(tb.dataset.for);
+MM.knowH=clean(MM.knowH);
+if(!Array.isArray(MM.notes)){MM.notes=[];if((MM.memo||'').trim()||/<(b|font|span)/.test(MM.memoH||''))MM.notes.push({id:'n'+Date.now(),t:'메모',h:clean(MM.memoH)})}
+MM.notes.forEach(n=>n.h=clean(n.h||''));
+let ntOpen=null;
+function renderNotes(){
+  $('ntN').textContent=MM.notes.length;
+  $('ntL').innerHTML=MM.notes.map(n=>{const op=ntOpen===n.id;
+    return '<li class="tp'+(op?' op':'')+'" data-nt="'+esc(n.id)+'"><div class="tph"><button class="tpk" data-n="open" aria-expanded="'+op+'">'+esc(n.t||'(제목 없음)')+' <span class="cv">'+(op?'▴':'▾')+'</span></button><span class="sp"></span>'+(op?'<button class="ic del" data-n="del" aria-label="메모 지우기">✕</button>':'')+'</div>'+
+      (op?'<div class="nbody"><input class="tpt ntT" value="'+esc(n.t)+'" placeholder="제목" aria-label="메모 제목">'+TBH+'<div class="mt" contenteditable="true" data-ph="내용을 적어 두세요">'+n.h+'</div></div>':'')+'</li>'}).join('')||'<li class="empty">아직 메모가 없어요. "+ 메모 추가"를 눌러 보세요.</li>';
+}
+$('ntAdd').addEventListener('click',()=>{const id='n'+Date.now();MM.notes.unshift({id,t:'',h:''});ntOpen=id;MM.fold.memo=false;saveMM();renderMemo();$('ntL').querySelector('.ntT').focus()});
+$('ntL').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const id=b.closest('[data-nt]').dataset.nt,n=MM.notes.find(v=>v.id===id);if(!n)return;
+  if(b.dataset.n==='open'){ntOpen=ntOpen===id?null:id;renderNotes()}
+  else if(b.dataset.n==='del'){if(b.dataset.sure){const i=MM.notes.indexOf(n);MM.notes.splice(i,1);ntOpen=null;saveMM();renderMemo();toast('메모를 지웠어요.',()=>{MM.notes.splice(i,0,n);saveMM();renderMemo()})}else{b.dataset.sure=1;b.textContent='지우기?';b.style.width='auto';b.style.padding='0 10px';b.style.borderRadius='99px'}}});
+$('ntL').addEventListener('input',e=>{const li=e.target.closest('[data-nt]');if(!li)return;const n=MM.notes.find(v=>v.id===li.dataset.nt);if(!n)return;
+  if(e.target.matches('.ntT')){n.t=e.target.value;li.querySelector('.tpk').firstChild.textContent=(n.t||'(제목 없음)')+' '}else if(e.target.matches('.mt'))n.h=clean(e.target.innerHTML);saveMM('svMemo')});
+const ed=$('mKnow');ed.addEventListener('input',()=>{MM.knowH=clean(ed.innerHTML);MM.know=ed.innerText;saveMM('svKnow')});
+$('mm').addEventListener('paste',e=>{if(!e.target.closest('.mt[contenteditable]'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
+$('mm').addEventListener('mousedown',e=>{if(e.target.closest('.tb button'))e.preventDefault()});
+$('mm').addEventListener('click',e=>{const b=e.target.closest('.tb button');if(!b)return;const ed=b.closest('.tb').nextElementSibling;
     const sel=getSelection();if(!sel.rangeCount||!ed.contains(sel.anchorNode))ed.focus();
     document.execCommand('styleWithCSS',false,false);
     if(b.dataset.cmd)document.execCommand(b.dataset.cmd);
     else if(b.dataset.size)document.execCommand('fontSize',false,b.dataset.size);
     else if(b.dataset.color)document.execCommand('foreColor',false,b.dataset.color);
-    ed.dispatchEvent(new Event('input'))})});
+    ed.dispatchEvent(new Event('input',{bubbles:true}))});
 document.querySelectorAll('#mm .fbtn').forEach(b=>b.addEventListener('click',()=>{const k=b.closest('.fd').dataset.fd;MM.fold[k]=!MM.fold[k];saveMM();renderMemo()}));
 $('tpAdd').addEventListener('click',()=>{const id='t'+Date.now();MM.tpl.unshift({id,c:tpCat,t:'',b:''});tpEdit=id;tpFill=null;renderMemo();$('tpL').querySelector('.tpt').focus()});
 $('tpL').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;const li=b.closest('[data-tp]'),id=li.dataset.tp,x=MM.tpl.find(v=>v.id===id),a=b.dataset.x;if(!x)return;
@@ -641,7 +657,7 @@ $('tpCats').addEventListener('click',e=>{const ce=e.target.closest('[data-ce]');
 $('tpCats').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.catIn'))$('tpCats').querySelector('[data-ce=save]').click();if(e.key==='Escape')$('tpCats').querySelector('[data-ce=cancel]')?.click()});
 $('tpL').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.fill')){e.preventDefault();e.target.closest('li').querySelector('[data-x=fillgo]').click()}});
 $('bkOut').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(MM,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='FC업무보드-메모-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
-$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),knowH:clean(j.knowH!=null?String(j.knowH):txt2h(String(j.know||''))),memoH:clean(j.memoH!=null?String(j.memoH):txt2h(String(j.memo||''))),fold:{},cats:{new:String(j.cats?.new||'신규'),rn:String(j.cats?.rn||'재등록')},tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),c:v.c==='rn'?'rn':'new',t:String(v.t||''),b:v.b}))};Object.assign(TPC,MM.cats);MM.cats=TPC;saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
+$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),knowH:clean(j.knowH!=null?String(j.knowH):txt2h(String(j.know||''))),memoH:clean(j.memoH!=null?String(j.memoH):txt2h(String(j.memo||''))),fold:{},notes:Array.isArray(j.notes)?j.notes.filter(v=>v&&typeof v.h==='string').map((v,i)=>({id:String(v.id||'n'+i),t:String(v.t||''),h:clean(v.h)})):[],cats:{new:String(j.cats?.new||'신규'),rn:String(j.cats?.rn||'재등록')},tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),c:v.c==='rn'?'rn':'new',t:String(v.t||''),b:v.b}))};Object.assign(TPC,MM.cats);MM.cats=TPC;if(!MM.notes.length&&(MM.memo||'').trim())MM.notes.push({id:'n'+Date.now(),t:'메모',h:MM.memoH});ntOpen=null;saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
 addEventListener('pagehide',()=>{gen++;session=null;cs=[];rn=[]});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
