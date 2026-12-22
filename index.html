@@ -95,6 +95,17 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw}
 [hidden]{display:none!important}
 @media(max-width:600px){.wrap{padding:0 12px}.r{font-size:16px}.r .m{flex-basis:100%;order:10}.mini{min-height:38px;padding:0 12px;font-size:14px}.ctl{width:100%}.ctl select,.ctl input{flex:1}nav button{flex:1;justify-content:center;padding:0 6px}}
+
+/* 한 줄 유지: 버튼이 아랫줄로 떨어지지 않게 */
+li.r{flex-wrap:nowrap;position:relative}
+li.r>*{flex-shrink:0}
+li.r .n{flex-shrink:1;min-width:2.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li.r .m{flex:1 1 0;min-width:0;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li.r .b{flex-wrap:nowrap;gap:clamp(2px,.4vw,4px)}
+li.r:has(>.nt){padding-bottom:28px}
+li.r .nt{position:absolute;left:2px;right:0;bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:clamp(30px,3.6vw,40px);min-height:clamp(30px,3.6vw,40px);font-size:clamp(13px,1.6vw,17px)}
+.mini.sm{min-height:28px;padding:0 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -355,7 +366,7 @@ function render(failed){
   const tr=cs.filter(c=>hit(c)&&c.trial&&pend(c)&&!S.fin[c.id]&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
   $('trN').textContent=tr.length;
   $('tr').innerHTML=days.map(d=>{const L=trialsOn(d).filter(c=>!S.fin[c.id]&&hit(c)),sent=S.coach[d],soon=d<=addD(t,1);
-    return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini on" data-coach="'+d+'">강사 전달 ✓</button>':'<button class="mini'+(soon?' off':'')+'" data-cc="'+d+'">강사 전달 복사</button>')+'</div><ul>'+
+    return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini sm on" data-coach="'+d+'" title="강사에게 보낼 글 다시 복사">전달 완료 ✓</button>':'<button class="mini sm'+(soon?' off':'')+'" data-cc="'+d+'" title="강사에게 보낼 글 복사">전달하기</button>')+'</div><ul>'+
      L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span>'+(c.moved?'<span class="tag red">일정 변경</span>':'')+seatTags(c,1)+'<span class="b">'+finBtn(c)+edBtn(c)+'</span>'+note(c)+'</li>'+(editSeat==='ed'+c.id?edHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
   const pt=cs.filter(c=>hit(c)&&c.trial&&c.sd&&!rdone(c.status)&&((S.fin[c.id]&&c.sd<=addD(t,14))||(c.sd<t&&c.sd.startsWith(M)))).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
   $('ptB').textContent=(S.ptOpen?'이전 체험 접기 ▴':'이전 체험 '+pt.length+'명 보기 ▾');$('ptB').classList.toggle('on',S.ptOpen);$('pt').hidden=!S.ptOpen;
