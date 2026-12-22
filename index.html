@@ -315,6 +315,7 @@ async function load(quiet){
     const okR=x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')&&!rdone(x.renewalRegistrationStatus);
     rnMap=new Map();rms.forEach((m,i)=>rnMap.set(m,r[ms.length+i].filter(okR).map(x=>({...x,ed:D(x.finalExpiryDate)}))));
     rn=uniq([...rnMap.values()].flat());
+    for(const v of Object.values(S.my))if(v.group!=='confirmed')v.date='';
     {const ids=new Set(rn.map(x=>String(x.id)));for(const[id,v]of Object.entries(S.my))if(v.m&&rnMap.has(v.m)&&!ids.has(id))delete S.my[id];keep()}
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
@@ -465,7 +466,7 @@ function row(k,x,mode,al){
   if(al)h+='<span class="rs'+(al.soft?' soft':'')+'">'+esc(al.why)+'</span>';
   else if(mode==='all'&&k==='rn'){}
   else if(mode==='all')h+='<span class="t">'+esc(C.col(x))+'</span>';
-  else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
+  else if(k!=='rn'||my.group==='confirmed')h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
   if(k==='rn'&&mode==='all'&&x.ed){const n=dd(addD(x.ed,-15));h+='<small class="dp'+(n<0?' over':n<=3?' near':'')+'" title="혜택 마감 '+esc(md(addD(x.ed,-15)))+' (만료 15일 전)">'+(n<0?'D+'+(-n):n===0?'D-day':'D-'+n)+'</small>'}
   h+='<span class="n">'+esc(C.name(x))+'</span>'+C.tags(x);
   if(my&&mode!=='my')h+='<span class="tag'+(my.group==='confirmed'?'':' mute')+'">'+esc(gname(k,my.group))+'</span>';
@@ -480,9 +481,9 @@ function row(k,x,mode,al){
     const d=n=>addD(t,n),m=my||{};
     h+='<li class="pop" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">'+(called?'<span class="tag mute" style="justify-self:start">다음 연락은 언제 할까요?</span>':'')+
      '<div class="pg"><span>분류</span>'+GR[k].map(([g,l])=>'<button class="mini'+(m.group===g?' on':'')+'" data-r="grp" data-g="'+g+'">'+l+'</button>').join('')+'</div>'+
-     (my?'<div class="pg"><span>다음 연락</span><input type="date" data-rf2="date" value="'+esc(m.date||'')+'" aria-label="다음 연락 날짜" style="width:auto"></div>'+
+     (my?(k!=='rn'||m.group==='confirmed'?'<div class="pg"><span>날짜</span><input type="date" data-rf2="date" value="'+esc(m.date||'')+'" aria-label="확정 날짜" style="width:auto"></div>':'')+
      '<div class="pg"><span>메모</span><input data-rf2="note" value="'+esc(m.note||'')+'" placeholder="예: 월급날 연락" style="flex:1;width:auto"></div>'+
-     '<div class="pg"><span></span><button class="mini" data-r="del">분류 해제</button><button class="mini on" data-r="close">닫기</button></div>':'<span class="tag mute" style="justify-self:start">분류를 고르면 다음 연락 날짜를 정할 수 있어요</span>')+'</li>';
+     '<div class="pg"><span></span><button class="mini" data-r="del">분류 해제</button><button class="mini on" data-r="close">닫기</button></div>':'<span class="tag mute" style="justify-self:start">분류를 골라 주세요. 확정이면 날짜도 정할 수 있어요</span>')+'</li>';
   }
   return h;
 }
@@ -522,7 +523,7 @@ document.addEventListener('click',async e=>{
   if(a==='more'){open=open===o?null:o;renderMy(k);return}
   if(a==='tpl'){open=open===o+'tpl'?null:o+'tpl';popKey=null;renderMy(k);return}
   if(a==='ack'){(S.ack[id]=S.ack[id]||{})[b.dataset.rule]=b.dataset.b;keep();toast(nm+'님 알림을 확인 처리했어요.');renderMy(k);return}
-  if(a==='grp'){if(my)my.group=b.dataset.g;else{M[id]={group:b.dataset.g,date:'',note:'',last:'',m:x.month||''};toast(nm+'님을 "'+gname(k,b.dataset.g)+'"(으)로 분류했어요. 다음 연락 날짜도 골라 주세요.')}keep();renderMy(k);return}
+  if(a==='grp'){const g=b.dataset.g;if(my){my.group=g;if(k==='rn'&&g!=='confirmed')my.date=''}else{M[id]={group:g,date:'',note:'',last:'',m:x.month||''};toast(nm+'님을 "'+gname(k,g)+'"(으)로 분류했어요.'+(g==='confirmed'?' 날짜도 골라 주세요.':''))}keep();renderMy(k);return}
   if(!my)return;
   if(a==='call'){if(my.last!==t){my.last=t;open=o;toast(nm+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}else open=open===o?null:o}
   else if(a==='mv'){my.date=b.dataset.d;open=null;toast(nm+'님 다음 연락 '+md(my.date))}
