@@ -59,6 +59,8 @@ ul{list-style:none;margin:0;padding:0}
 .nt{flex-basis:100%;order:20;font-size:13px;color:var(--mute);padding-left:2px}
 .dp{flex:none;font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 .mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh .sp{flex:1}.mh .cnt{font-size:15px;color:var(--mute)}.mh .cnt b{font-size:22px;color:var(--ink);margin-right:2px}.mh>b{font-size:17px;min-width:52px;text-align:center}.mh{gap:6px}
+.dp.over{color:var(--mute,#999)}.dp.near{color:#d33;font-weight:700}
+.r.one .dp{flex:none;min-width:40px}
 .r.one{flex-wrap:nowrap}.r.one .n{font-size:14px;flex:none}.r.one .tag{font-size:11px;padding:0 6px;flex:none}.r.one .m{order:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.r.one .b{flex:none}
 @media(max-width:600px){.r.one .m{order:0;flex-basis:0;font-size:12px}}
 .mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:99px;white-space:nowrap}
@@ -394,6 +396,7 @@ function row(k,x,mode,al){
   else if(mode==='all'&&k==='rn'){}
   else if(mode==='all')h+='<span class="t">'+esc(C.col(x))+'</span>';
   else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
+  if(k==='rn'&&mode==='all'&&x.ed){const n=dd(addD(x.ed,-15));h+='<small class="dp'+(n<0?' over':n<=3?' near':'')+'" title="혜택 마감 '+esc(md(addD(x.ed,-15)))+' (만료 15일 전)">'+(n<0?'D+'+(-n):n===0?'D-day':'D-'+n)+'</small>'}
   h+='<span class="n">'+esc(C.name(x))+'</span>'+C.tags(x);
   if(my&&mode!=='my')h+='<span class="tag'+(my.group==='confirmed'?'':' mute')+'">'+esc(gname(k,my.group))+'</span>';
   h+='<span class="m">'+esc((al?[al.detail]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+(k==='cs'?rm(x.reminders):'');
