@@ -119,7 +119,7 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
  <div class="srch"><input type="search" id="qcs" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
   <section class="pn hot full" hidden><h2>연락 필요 <b id="csDueN">0</b></h2><ul id="csDue"></ul></section>
-  <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul><details class="prev"><summary class="subh">이전 상담 <span id="pvN">0</span></summary><ul id="pv"></ul></details></section>
+  <section class="pn"><h2>상담 일정 <b id="tdN">0</b><span class="tag mute">오늘</span></h2><ul id="td"></ul><h3 class="subh">다가오는 상담 (2주)</h3><ul id="up"></ul><div style="margin-top:12px"><button type="button" class="mini" id="pvB" aria-controls="pv">이전 상담</button></div><ul id="pv" hidden></ul></section>
   <section class="pn"><h2>체험 일정 <b id="trN">0</b></h2><div id="tr"></div></section>
   <details class="pn full" id="csAllBox" hidden><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="csAllN">0</span><span class="tag mute" style="margin-left:6px">거부 제외</span></summary>
    <div style="height:6px"></div><ul id="csAll"></ul></details>
@@ -165,7 +165,7 @@ const dd=s=>Math.round((dt(s)-dt(today()))/864e5);
 const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 
 // 이 브라우저에 저장: 기록 id 기준 표시만 (이름 없음)
-let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{}};
+let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
@@ -231,7 +231,7 @@ async function load(quiet){
   try{
     const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...ms.map(m=>pages('renewals',br,m))]);
     if(gen!==my||!session)return;
-    cs=uniq(r.slice(0,3).flat()).filter(c=>!/거부/.test(c.registrationStatus||'')).map(normC);
+    cs=uniq(r.slice(0,3).flat()).filter(c=>!/거부/.test(c.registrationStatus||'')).map(normC).map(applyEd);
     rn=uniq(r.slice(3).flat()).filter(x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')).map(x=>({...x,ed:D(x.finalExpiryDate)}));
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
@@ -257,6 +257,14 @@ function normC(c){
   const trial=/체험/.test(paren);
   return {...c,nm:raw.replace(/\s*\(.*?\)\s*/g,'').trim()||raw,paren,trial,sd:D(c.scheduledDate),st:T(c.scheduledTime),vd:D(c.visitDate),
     status:c.registrationStatus||'미방문',n:(c.reminders||[]).filter(Boolean).length};
+}
+// 날짜·시간·메모 수정 (이 브라우저에만). 짐브릿지 날짜가 바뀌면 날짜 수정은 풀림.
+function applyEd(c){
+  const e=S.ed[c.id];c.osd=c.sd;c.ost=c.st;c.note='';c.moved=false;if(!e)return c;
+  if(e.base!==undefined&&e.base!==c.sd){delete e.sd;delete e.st;delete e.base}
+  if(e.sd!==undefined&&e.sd!==c.sd){c.sd=e.sd;c.moved=true}
+  if(e.st!==undefined&&e.st!==c.st){c.st=e.st;c.moved=true}
+  c.note=e.note||'';return c;
 }
 
 /* ---------- 신규 상담 ---------- */
@@ -298,6 +306,12 @@ function popHTML(c,rule){
 function seatHTML(c){
   return '<li class="pop" data-id="'+esc(c.id)+'"><div class="pg"><span>자리</span><input inputmode="numeric" data-f="seat" value="'+esc(S.seat[c.id]||'')+'" placeholder="9" aria-label="자리 번호"><span>경험</span><button class="mini'+(S.exp[c.id]==='X'?' on':'')+'" data-a="exp" data-v="X">X</button><button class="mini'+(S.exp[c.id]==='O'?' on':'')+'" data-a="exp" data-v="O">O</button><button class="mini on" data-a="seatok">닫기</button></div></li>';
 }
+function edHTML(c){
+  return '<li class="pop" data-id="'+esc(c.id)+'"><div class="pg"><span>날짜·시간</span><input type="date" data-e="sd" value="'+esc(c.sd||'')+'" style="width:auto"><input type="time" data-e="st" value="'+esc(c.st||'')+'" style="width:auto"></div>'+
+   '<div class="pg"><span>메모</span><input data-e="note" value="'+esc(c.note||'')+'" placeholder="예: 시간 변경 요청, 퇴근 후 방문" style="flex:1;width:auto"></div>'+
+   '<div class="pg"><span></span>'+(c.moved?'<button class="mini" data-a="edreset">짐브릿지 일정으로 되돌리기 ('+esc(md(c.osd)+' '+c.ost)+')</button>':'')+'<button class="mini on" data-a="edok">닫기</button></div>'+
+   '<span class="tag mute" style="justify-self:start;white-space:normal">바꾼 날짜는 이 보드에만 적용돼요. 짐브릿지에서 날짜가 바뀌면 그쪽을 따라가요.</span></li>';
+}
 const trialsOn=d=>cs.filter(c=>c.trial&&c.sd===d&&pend(c)).sort((a,b)=>(a.st||'99').localeCompare(b.st||'99'));
 const coachText=d=>trialsOn(d).map(c=>'- '+dt(d).getDate()+'일 / '+(c.st||'시간 ?')+' / '+(S.seat[c.id]?S.seat[c.id]+'번':'자리 ?')+' / '+c.nm+' / 경험 '+(S.exp[c.id]||'?')).join('\n');
 
@@ -306,20 +320,22 @@ function render(failed){
   const x=dt(today());$('todayLbl').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+')';
   if(failed)return;
   const t=today(),M=t.slice(0,7),byT=(a,b)=>(a.st||'99').localeCompare(b.st||'99');
-  const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+'<span class="m">'+esc([c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+finBtn(c)+'</span></li>';
+  const row=(c,tt,late)=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t'+(late?' late':'')+'">'+esc(tt)+'</span><span class="n">'+esc(c.nm)+'</span>'+kind(c)+(pend(c)?'':stTag(c.status))+(c.moved?'<span class="tag red">일정 변경</span>':'')+'<span class="m">'+esc([c.note,c.visitPath,c.consultant].filter(Boolean).join(' · '))+'</span><span class="b">'+finBtn(c)+'<button class="mini'+(editSeat==='ed'+c.id?' on':'')+'" data-a="ed">수정</button></span></li>'+(editSeat==='ed'+c.id?edHTML(c):'');
+  const trialNm=new Set(cs.filter(c=>c.trial).map(c=>c.nm));
+  const consult=c=>!c.trial&&!trialNm.has(c.nm);
   const hit=c=>!Q.cs||c.nm.includes(Q.cs);
-  const td=cs.filter(c=>c.sd===t&&hit(c)&&!S.fin[c.id]).sort(byT);
+  const td=cs.filter(c=>consult(c)&&c.sd===t&&hit(c)&&!S.fin[c.id]).sort(byT);
   $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
-  const up=cs.filter(c=>hit(c)&&!S.fin[c.id]&&pend(c)&&!c.trial&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
+  const up=cs.filter(c=>consult(c)&&hit(c)&&!S.fin[c.id]&&pend(c)&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
   $('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>';
-  const pv=cs.filter(c=>hit(c)&&!c.trial&&c.sd&&((S.fin[c.id]&&c.sd<=addD(t,14))||(c.sd<t&&c.sd.startsWith(M)))).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
-  $('pvN').textContent=pv.length;$('pv').innerHTML=pv.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">아직 없어요.</li>';
+  const pv=cs.filter(c=>hit(c)&&c.sd&&!rdone(c.status)&&(consult(c)||c.trial)&&((S.fin[c.id]&&c.sd<=addD(t,14))||(c.sd<t&&c.sd.startsWith(M)))).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
+  $('pvB').textContent=(S.pvOpen?'이전 상담 접기 ▴':'이전 상담 '+pv.length+'명 보기 ▾');$('pvB').classList.toggle('on',S.pvOpen);$('pv').hidden=!S.pvOpen;$('pv').innerHTML=pv.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">아직 없어요.</li>';
   // 체험
-  const tr=cs.filter(c=>hit(c)&&c.trial&&pend(c)&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
+  const tr=cs.filter(c=>hit(c)&&c.trial&&pend(c)&&!S.fin[c.id]&&c.sd&&c.sd>=t),days=[...new Set(tr.map(c=>c.sd))].sort();
   $('trN').textContent=tr.length;
-  $('tr').innerHTML=days.map(d=>{const L=trialsOn(d),sent=S.coach[d],soon=d<=addD(t,1);
+  $('tr').innerHTML=days.map(d=>{const L=trialsOn(d).filter(c=>!S.fin[c.id]&&hit(c)),sent=S.coach[d],soon=d<=addD(t,1);
     return '<div class="dh">'+esc(md(d))+(d===t?' <span class="rs">오늘</span>':'')+'<span class="sp"></span>'+(sent?'<button class="mini on" data-coach="'+d+'">강사 전달 ✓</button>':'<button class="mini'+(soon?' off':'')+'" data-cc="'+d+'">강사 전달 복사</button>')+'</div><ul>'+
-     L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span><span class="m">'+esc((S.seat[c.id]?'#'+S.seat[c.id]:'자리 ?')+' · 경험 '+(S.exp[c.id]||'?'))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'<button class="mini" data-a="seat">자리·경험</button></span></li>'+(editSeat===c.id?seatHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
+     L.map(c=>'<li class="r'+(S.fin[c.id]?' dim':'')+'" data-id="'+esc(c.id)+'"><span class="t">'+esc(c.st||'--:--')+'</span><span class="n">'+esc(c.nm)+'</span>'+(c.moved?'<span class="tag red">일정 변경</span>':'')+'<span class="m">'+esc([(S.seat[c.id]?'#'+S.seat[c.id]:'자리 ?')+' · 경험 '+(S.exp[c.id]||'?'),c.note].filter(Boolean).join(' · '))+'</span><span class="b">'+rm(c.reminders)+finBtn(c)+'<button class="mini" data-a="seat">자리·경험</button><button class="mini'+(editSeat==='ed'+c.id?' on':'')+'" data-a="ed">수정</button></span></li>'+(editSeat===c.id?seatHTML(c):'')+(editSeat==='ed'+c.id?edHTML(c):'')).join('')+'</ul>'}).join('')||'<p class="empty">잡힌 체험이 없어요.</p>';
   renderMy('cs');
   // 재등록
   renderMy('rn');
@@ -433,11 +449,18 @@ document.addEventListener('click',async e=>{
   else if(a==='tplk'){popKey=b.dataset.t;render()}
   else if(a==='copy'){const ta=li.querySelector('textarea');if(ta&&await copy(ta.value,c.nm+'님 문구를 복사했어요.')){popOpen=null;popKey=null;open=null;render()}}
   else if(a==='seat'){editSeat=editSeat===id?null:id;render();document.querySelector('.pop input[data-f=seat]')?.focus()}
-  else if(a==='seatok'){editSeat=null;render()}
+  else if(a==='seatok'||a==='edok'){editSeat=null;render()}
+  else if(a==='ed'){editSeat=editSeat==='ed'+id?null:'ed'+id;render()}
+  else if(a==='edreset'){const e=S.ed[id]||{};delete e.sd;delete e.st;delete e.base;S.ed[id]=e;keep();c.sd=c.osd;c.st=c.ost;c.moved=false;render()}
   else if(a==='exp'){S.exp[id]=S.exp[id]===b.dataset.v?'':b.dataset.v;keep();render()}
 });
 document.addEventListener('input',e=>{const f=e.target;if(f.dataset.f!=='seat')return;const id=f.closest('[data-id]').dataset.id;S.seat[id]=f.value.replace(/[^0-9]/g,'');keep()});
-document.addEventListener('change',e=>{if(e.target.dataset.f==='seat')render()});
+document.addEventListener('change',e=>{if(e.target.dataset.f==='seat')render();
+  const k=e.target.dataset.e;if(!k)return;const id=e.target.closest('[data-id]').dataset.id,c=cs.find(x=>String(x.id)===id);if(!c)return;
+  const ed=S.ed[id]=S.ed[id]||{},v=e.target.value.trim();
+  if(k==='note'){ed.note=v;c.note=v}else{ed.base=c.osd;ed[k]=v;c[k]=v;c.moved=c.sd!==c.osd||c.st!==c.ost;toast(c.nm+'님 일정을 '+md(c.sd)+' '+c.st+'(으)로 바꿨어요.')}
+  keep();render()});
+$('pvB').addEventListener('click',()=>{S.pvOpen=!S.pvOpen;keep();render()});
 
 if(CLIENT_ID)$('cidBox').hidden=true;
 $('connect').addEventListener('click',()=>connect().catch(()=>say('연결을 시작하지 못했어요.',true)));
