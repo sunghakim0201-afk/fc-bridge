@@ -58,6 +58,7 @@ ul{list-style:none;margin:0;padding:0}
 .ic.x{color:var(--redink);border-color:transparent;background:none}
 .nt{flex-basis:100%;order:20;font-size:13px;color:var(--mute);padding-left:2px}
 .dp{flex:none;font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh .sp{flex:1}.mh>b{font-size:17px;min-width:52px;text-align:center}.mh{gap:6px}
 .mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:99px;white-space:nowrap}
 .mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mini.off{border-color:var(--red);color:var(--redink)}
@@ -134,10 +135,10 @@ details.pn summary{cursor:pointer;font-weight:800;font-size:17px;min-height:36px
 <div class="wrap" id="rn" hidden>
  <div class="srch"><input type="search" id="qrn" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
+  <section class="pn full" id="rnAllBox"><div class="mh"><h2 style="margin:0">짐브릿지 명단 <b id="rnCnt">0</b></h2><span class="sp"></span><button type="button" class="ic" id="rnPrev" aria-label="이전 달">‹</button><b id="rnMon"></b><button type="button" class="ic" id="rnNext" aria-label="다음 달">›</button><button type="button" class="ic" id="rnTog" aria-controls="rnAllWrap"></button></div>
+   <div id="rnAllWrap"><div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:left">미분류만</button><span class="tag mute">헬스·스피닝, 거부 제외</span></div><ul id="rnAll"></ul></div></section>
   <section class="pn hot full"><h2>연락 필요 <b id="rnDueN">0</b></h2><ul id="rnDue"></ul></section>
-  <section class="pn full"><h2>분류한 회원 <b id="rnMyN">0</b></h2><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul></section>
-  <details class="pn full" id="rnAllBox"><summary>짐브릿지 전체 (이번 달)&nbsp;<span class="tag mute" id="rnAllN">0</span><span class="tag mute" style="margin-left:6px">헬스권·스피닝권, 거부 제외</span></summary>
-   <div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:left">미분류만</button></div><ul id="rnAll"></ul></details>
+  <section class="pn full"><span id="rnMyN" hidden></span><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul></section>
  </div>
 </div>
 <div class="wrap"><p class="note">짐브릿지 FC 조회 API로 읽기만 해요. 원본은 바뀌지 않고 연락처·상담 메모는 오지 않아요. 완료·확인·자리 같은 표시는 이 브라우저에만 이름 없이 저장돼요.</p></div>
@@ -170,7 +171,7 @@ const dd=s=>Math.round((dt(s)-dt(today()))/864e5);
 const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
 
 // 이 브라우저에 저장: 기록 id 기준 표시만 (이름 없음)
-let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{}};
+let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:''};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach','hide'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
@@ -235,10 +236,14 @@ async function load(quiet){
   const my=++gen,br=$('branch').value,m0=today().slice(0,7),ms=[monthOf(m0,-1),m0,monthOf(m0,1)];
   $('reload').disabled=true;if(!quiet)say('불러오는 중…');
   try{
-    const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...ms.map(m=>pages('renewals',br,m))]);
+    if(!S.rnMon)S.rnMon=m0;
+    const rms=[...new Set([...ms,S.rnMon,...Object.values(S.my).map(v=>v.m).filter(Boolean)])].sort();
+    const r=await Promise.all([...ms.map(m=>pages('consultations',br,m)),...rms.map(m=>pages('renewals',br,m))]);
     if(gen!==my||!session)return;
     cs=uniq(r.slice(0,3).flat()).filter(c=>!/거부/.test(c.registrationStatus||'')).map(normC).map(applyEd);
-    rn=uniq(r.slice(3).flat()).filter(x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')).map(x=>({...x,ed:D(x.finalExpiryDate)}));
+    const okR=x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'');
+    rnMap=new Map();rms.forEach((m,i)=>rnMap.set(m,r[3+i].filter(okR).map(x=>({...x,ed:D(x.finalExpiryDate)}))));
+    rn=uniq([...rnMap.values()].flat());
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
     $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
@@ -251,7 +256,7 @@ async function load(quiet){
   }finally{$('reload').disabled=false}
 }
 const left=u=>{const m=Math.max(0,Math.round((u-Date.now())/60000));return m>=60?Math.floor(m/60)+'시간 '+(m%60)+'분 남음':m+'분 남음'};
-let gen=0;
+let gen=0,rnMap=new Map();
 function logout(m){
   gen++;session=null;cs=[];rn=[];clearInterval(timer);
   ['td','up','pv','tr','csDue','csAll','rnDue','rnMy','rnAll'].forEach(i=>{const e=$(i);if(e)e.innerHTML=''});
@@ -387,12 +392,12 @@ function row(k,x,mode,al){
   else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
   h+='<span class="n">'+esc(C.name(x))+'</span>'+C.tags(x);
   if(my&&mode!=='my')h+='<span class="tag'+(my.group==='confirmed'?'':' mute')+'">'+esc(gname(k,my.group))+'</span>';
-  h+='<span class="m">'+esc((al?[al.detail]:my&&mode!=='all'?[my.note,...C.info(x)]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+rm(x.reminders);
+  h+='<span class="m">'+esc((al?[al.detail]:C.info(x)).filter(Boolean).join(' · '))+'</span><span class="b">'+(k==='cs'?rm(x.reminders):'');
   if(k==='cs'&&mode!=='all')h+='<button class="mini'+(ok('tpl')?' on':'')+'" data-r="tpl"'+(al?' data-rule="'+al.rule+'"':'')+'>문구 ▾</button>';
-  if(my&&mode!=='all'&&my.date&&my.date<=t)h+='<button class="mini'+(called?' on':' off')+'" data-r="call">'+(called?'연락함 ✓':'연락 전')+'</button>';
-  if(k==='rn')h+='<button class="mini'+(ok('')?' on':'')+'" data-r="more">'+(my?'분류 ▾':'분류하기 ▾')+'</button>';
+  if(my&&mode!=='all'&&my.date&&my.date<=t)h+='<button class="ic'+(called?' on':'')+'" data-r="call" aria-label="'+(called?'오늘 연락함':'연락 완료 체크')+'" title="'+(called?'오늘 연락함':'연락 완료 체크')+'">✓</button>';
+  if(k==='rn')h+='<button class="ic'+(ok('')?' on':'')+'" data-r="more" aria-label="'+(my?'분류·날짜·메모 수정':'분류하기')+'" title="'+(my?'분류·날짜·메모 수정':'분류하기')+'">✎</button>';
   if(al)h+='<button class="mini on" data-r="ack" data-rule="'+al.rule+'" data-b="'+esc(al.basis)+'">확인</button>';
-  h+='</span></li>';
+  h+='</span>'+(my&&my.note?'<span class="nt">'+esc(my.note)+'</span>':'')+'</li>';
   if(ok('tpl'))h+=popHTML(x,al?al.rule:pickTpl(x,x.trial&&pend(x)?(x.n?'remind':'confirm'):'f1'));
   if(ok('')){
     const d=n=>addD(t,n),m=my||{};
@@ -420,11 +425,12 @@ function renderMy(k){
   $(k+'Chips').innerHTML='<button class="mini'+(G[k]?'':' on')+'" data-g2="'+k+':">전체 '+mine.length+'</button>'+GR[k].map(([g,l])=>{const n=mine.filter(x=>M[x.id].group===g).length;return '<button class="mini'+(G[k]===g?' on':'')+'" data-g2="'+k+':'+g+'">'+l+' '+n+'</button>'}).join('');
   const groups=GR[k].filter(([g])=>!G[k]||G[k]===g);
   $(k+'My').innerHTML=groups.map(([g,l])=>{const L=rest.filter(x=>M[x.id].group===g);return L.length?'<li class="gh">'+l+' <b>'+L.length+'</b></li>'+L.map(x=>row(k,x,'my')).join(''):''}).join('')||'<li class="empty">'+(q?'검색 결과가 없어요.':mine.length?'이 분류에는 아직 없어요.':'아래 짐브릿지 전체를 펼쳐 줄마다 "분류하기"로 나눠 주세요.')+'</li>';}
-  const all=C.list().filter(C.cur);
+  const all=k==='rn'?(rnMap.get(S.rnMon)||[]):C.list().filter(C.cur);
+  if(k==='rn'){const mm=S.rnMon||today().slice(0,7);$('rnMon').textContent=(mm.slice(0,4)!==today().slice(0,4)?mm.slice(2,4)+'년 ':'')+(+mm.slice(5))+'월';$('rnCnt').textContent=all.length;$('rnTog').textContent=S.rnOpen?'▴':'▾';$('rnTog').setAttribute('aria-label',S.rnOpen?'명단 접기':'명단 펼치기');$('rnTog').title=S.rnOpen?'접기':'펼치기';$('rnAllWrap').hidden=!S.rnOpen}
   let A=all.filter(hit).sort((a,b)=>C.key(a).localeCompare(C.key(b)));
   if(F[k]==='left')A=A.filter(x=>!M[x.id]);
-  $(k+'AllN').textContent=all.length;
-  if(q&&A.length)$(k+'AllBox').open=true;
+  if($(k+'AllN'))$(k+'AllN').textContent=all.length;
+  if(q&&A.length){if(k==='rn')S.rnOpen=true,$('rnAllWrap').hidden=false;else $(k+'AllBox').open=true}
   document.querySelectorAll('[data-f^="'+k+':"]').forEach(b=>b.classList.toggle('on',b.dataset.f===k+':'+F[k]));
   $(k+'All').innerHTML=A.map(x=>row(k,x,'all')).join('')||'<li class="empty">해당하는 회원이 없어요.</li>';
 }
@@ -438,7 +444,7 @@ document.addEventListener('click',async e=>{
   if(a==='more'){open=open===o?null:o;renderMy(k);return}
   if(a==='tpl'){open=open===o+'tpl'?null:o+'tpl';popKey=null;renderMy(k);return}
   if(a==='ack'){(S.ack[id]=S.ack[id]||{})[b.dataset.rule]=b.dataset.b;keep();toast(nm+'님 알림을 확인 처리했어요.');renderMy(k);return}
-  if(a==='grp'){if(my)my.group=b.dataset.g;else{M[id]={group:b.dataset.g,date:'',note:'',last:''};toast(nm+'님을 "'+gname(k,b.dataset.g)+'"(으)로 분류했어요. 다음 연락 날짜도 골라 주세요.')}keep();renderMy(k);return}
+  if(a==='grp'){if(my)my.group=b.dataset.g;else{M[id]={group:b.dataset.g,date:'',note:'',last:'',m:x.month||''};toast(nm+'님을 "'+gname(k,b.dataset.g)+'"(으)로 분류했어요. 다음 연락 날짜도 골라 주세요.')}keep();renderMy(k);return}
   if(!my)return;
   if(a==='call'){if(my.last!==t){my.last=t;open=o;toast(nm+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}else open=open===o?null:o}
   else if(a==='mv'){my.date=b.dataset.d;open=null;toast(nm+'님 다음 연락 '+md(my.date))}
@@ -474,6 +480,15 @@ document.addEventListener('change',e=>{if(e.target.dataset.f==='seat')render();
   const ed=S.ed[id]=S.ed[id]||{},v=e.target.value.trim();
   if(k==='note'){ed.note=v;c.note=v}else{ed.base=c.osd;ed[k]=v;c[k]=v;c.moved=c.sd!==c.osd||c.st!==c.ost;toast(c.nm+'님 일정을 '+md(c.sd)+' '+c.st+'(으)로 바꿨어요.')}
   keep();render()});
+async function rnGo(n){
+  S.rnMon=monthOf(S.rnMon||today().slice(0,7),n);keep();
+  if(!rnMap.has(S.rnMon)&&session){const my=gen;$('rnAll').innerHTML='<li class="empty">불러오는 중…</li>';$('rnMon').textContent=+S.rnMon.slice(5)+'월';
+    try{const L=await pages('renewals',$('branch').value,S.rnMon);if(my!==gen)return;rnMap.set(S.rnMon,L.filter(x=>/헬스|스피닝/.test(x.category||'')&&!/거부/.test(x.renewalRegistrationStatus||'')).map(x=>({...x,ed:D(x.finalExpiryDate)})));rn=uniq([...rnMap.values()].flat())}
+    catch(e){if(e.status===401||e.status===403){dropResume();logout(e.message);return}$('rnAll').innerHTML='<li class="empty">'+esc(e.message)+'</li>';return}}
+  renderMy('rn');
+}
+$('rnPrev').addEventListener('click',()=>rnGo(-1));$('rnNext').addEventListener('click',()=>rnGo(1));
+$('rnTog').addEventListener('click',()=>{S.rnOpen=!S.rnOpen;keep();renderMy('rn')});
 $('pvB').addEventListener('click',()=>{S.pvOpen=!S.pvOpen;keep();render()});
 $('ptB').addEventListener('click',()=>{S.ptOpen=!S.ptOpen;keep();render()});
 
