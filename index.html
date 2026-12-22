@@ -59,6 +59,8 @@ ul{list-style:none;margin:0;padding:0}
 .nt{flex-basis:100%;order:20;font-size:13px;color:var(--mute);padding-left:2px}
 .dp{flex:none;font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
 .mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mh .sp{flex:1}.mh .cnt{font-size:15px;color:var(--mute)}.mh .cnt b{font-size:22px;color:var(--ink);margin-right:2px}.mh>b{font-size:17px;min-width:52px;text-align:center}.mh{gap:6px}
+.r.one{flex-wrap:nowrap}.r.one .n{font-size:14px;flex:none}.r.one .tag{font-size:11px;padding:0 6px;flex:none}.r.one .m{order:0;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.r.one .b{flex:none}
+@media(max-width:600px){.r.one .m{order:0;flex-basis:0;font-size:12px}}
 .mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:99px;white-space:nowrap}
 .mini.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mini.off{border-color:var(--red);color:var(--redink)}
@@ -372,7 +374,7 @@ const K={
  rn:{list:()=>rn,my:()=>S.my,name:x=>x.name,done:x=>rdone(x.renewalRegistrationStatus),cur:x=>(x.month||'')===today().slice(0,7),
    key:x=>x.ed||'9',col:x=>md(x.ed),
    tags:x=>'<span class="tag mute">'+esc((x.category||'').replace(/권$/,''))+'</span>'+(rdone(x.renewalRegistrationStatus)?'<span class="tag ok">'+esc(x.renewalRegistrationStatus)+'</span>':''),
-   info:x=>[x.membership,x.ed?md(x.ed)+' 만료('+dday(x)+')':'',rdone(x.renewalRegistrationStatus)?'':x.renewalRegistrationStatus]}};
+   info:x=>[String(x.membership||'').replace(/\[[^\]]*\]\s*/g,'').trim()]}};
 function autoAlerts(k){
   if(k==='cs')return alerts().map(a=>({x:a.c,rule:a.rule,basis:a.basis,why:a.why,detail:a.detail,pri:a.pri,soft:a.soft}));
   const out=[],t=today();
@@ -387,8 +389,9 @@ function autoAlerts(k){
 }
 function row(k,x,mode,al){
   const C=K[k],my=C.my()[x.id],t=today(),called=my&&my.last===t,late=my&&my.date&&my.date<t,ok=key=>open===k+mode+x.id+key;
-  let h='<li class="r'+(called&&mode==='due'?' dim':'')+'" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">';
+  let h='<li class="r'+(called&&mode==='due'?' dim':'')+(k==='rn'&&mode==='all'?' one':'')+'" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">';
   if(al)h+='<span class="rs'+(al.soft?' soft':'')+'">'+esc(al.why)+'</span>';
+  else if(mode==='all'&&k==='rn'){}
   else if(mode==='all')h+='<span class="t">'+esc(C.col(x))+'</span>';
   else h+='<span class="t'+(late?' late':'')+'">'+esc(my.date?md(my.date):'날짜 없음')+'</span>';
   h+='<span class="n">'+esc(C.name(x))+'</span>'+C.tags(x);
