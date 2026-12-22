@@ -126,7 +126,8 @@ li.why{list-style:none;font-size:12px;color:var(--mute);padding:8px 0 0}
 .sv{font-size:12px;color:var(--ok);font-weight:600}
 li.tp{list-style:none;border-top:1px solid var(--line);padding:10px 0}
 .tph{display:flex;align-items:center;gap:6px;font-size:14px}.tph .sp{flex:1}
-.tpp{font-size:13px;color:var(--mute);white-space:pre-wrap;max-height:3.2em;overflow:hidden;margin-top:4px;line-height:1.6}
+.tpp{font-size:13px;color:var(--ink);white-space:pre-wrap;margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:10px;line-height:1.6}
+.tpk{border:0;background:none;padding:4px 0;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}.tpk .cv{color:var(--mute);font-size:12px}
 li.tp.ed{display:flex;flex-direction:column;gap:6px}
 .tpt,.fill input{font:inherit;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
 .tpb{font:14px/1.6 inherit;font-family:inherit;min-height:160px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
@@ -191,7 +192,7 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
  <div class="grid">
   <section class="pn full"><h2>알아두기 <span class="sv" id="svKnow"></span></h2><textarea id="mKnow" class="mt sm" placeholder="휴가일, 스피닝 채널처럼 늘 보는 내용"></textarea></section>
   <section class="pn full"><h2>메모 <span class="sv" id="svMemo"></span></h2><textarea id="mMemo" class="mt" placeholder="자유롭게 적어 두세요"></textarea></section>
-  <section class="pn full"><div class="mh"><h2 style="margin:0">자주 쓰는 문구 <b id="tpN">0</b></h2><span class="sp"></span><button type="button" class="mini" id="tpAdd">+ 문구 추가</button></div><ul id="tpL"></ul></section>
+  <section class="pn full"><div class="mh"><h2 style="margin:0">자주 쓰는 문구</h2><span class="sp"></span><button type="button" class="mini" id="tpAdd">+ 문구 추가</button></div><div class="pg" id="tpCats" style="margin:8px 0 2px"></div><ul id="tpL"></ul></section>
  </div>
  <div class="pg" style="margin-top:10px"><button type="button" class="mini sm" id="bkOut">백업 파일 받기</button><label class="mini sm" style="display:inline-flex;align-items:center;cursor:pointer;border:1px solid var(--line);background:#fff">백업 불러오기<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
 </div>
@@ -564,35 +565,41 @@ $('logout').addEventListener('click',async()=>{const tk=session&&session.access_
 const MK='fc.memo';
 let MM=(()=>{try{return JSON.parse(localStorage.getItem(MK)||'null')}catch(e){return null}})();
 if(!MM)MM={know:'',memo:'',tpl:[
-  {id:'t1',t:TPL_NAME.naver,b:TPL.naver},{id:'t2',t:'스피닝 예약 완료',b:TPL.trial1},{id:'t3',t:'참석 여부 확인',b:TPL.trial2},{id:'t4',t:'체험 후 연락',b:TPL.trial3},
-  {id:'t5',t:'계약서 전달 인사말',b:'{이름}님, 안녕하세요 :)\n계약서 보내드립니다.\n열람 비밀번호는 휴대폰 번호 010을 뺀 8자리예요.'}]};
-let tpEdit=null,tpFill=null,mmT={};
+  {id:'t1',c:'new',t:TPL_NAME.naver,b:TPL.naver},{id:'t2',c:'new',t:'스피닝 예약 완료',b:TPL.trial1},{id:'t3',c:'new',t:'참석 여부 확인',b:TPL.trial2},{id:'t4',c:'new',t:'체험 후 연락',b:TPL.trial3},
+  {id:'t5',c:'new',t:'계약서 전달 인사말',b:'{이름}님, 안녕하세요 :)\n계약서 보내드립니다.\n열람 비밀번호는 휴대폰 번호 010을 뺀 8자리예요.'}]};
+MM.tpl.forEach(x=>{if(!x.c)x.c='new'});
+const TPC={new:'신규',rn:'재등록'};
+let tpEdit=null,tpFill=null,tpOpen=null,tpCat='new',mmT={};
 const saveMM=k=>{clearTimeout(mmT[k]);mmT[k]=setTimeout(()=>{try{localStorage.setItem(MK,JSON.stringify(MM));if(k){const e=$(k);e.textContent='저장됨';setTimeout(()=>e.textContent='',1500)}}catch(e){toast('저장 공간이 꽉 찼어요. 백업 후 정리해 주세요.')}},k?500:0)};
 const holes=b=>[...new Set((b.match(/\{[^{}\n]{1,12}\}/g)||[]))];
 function renderMemo(){
   if(document.activeElement!==$('mKnow'))$('mKnow').value=MM.know;
   if(document.activeElement!==$('mMemo'))$('mMemo').value=MM.memo;
-  $('tpN').textContent=MM.tpl.length;
-  $('tpL').innerHTML=MM.tpl.map(x=>{
-    if(tpEdit===x.id)return '<li class="tp ed" data-tp="'+esc(x.id)+'"><input class="tpt" value="'+esc(x.t)+'" placeholder="제목"><textarea class="tpb" placeholder="문구 ({이름}, {날짜}처럼 쓰면 복사할 때 채워 넣을 수 있어요)">'+esc(x.b)+'</textarea><div class="pg"><button class="mini on" data-x="save">저장</button><button class="mini" data-x="cancel">취소</button></div></li>';
+  $('tpCats').innerHTML=Object.keys(TPC).map(k=>'<button class="mini'+(k===tpCat?' on':'')+'" data-c="'+k+'">'+TPC[k]+' '+MM.tpl.filter(x=>x.c===k).length+'</button>').join('');
+  $('tpL').innerHTML=MM.tpl.filter(x=>x.c===tpCat).map(x=>{
+    if(tpEdit===x.id)return '<li class="tp ed" data-tp="'+esc(x.id)+'"><input class="tpt" value="'+esc(x.t)+'" placeholder="제목"><div class="pg">'+Object.keys(TPC).map(k=>'<button class="mini'+(x.c===k?' on':'')+'" data-x="cat" data-c="'+k+'">'+TPC[k]+'</button>').join('')+'</div><textarea class="tpb" placeholder="문구 ({이름}, {날짜}처럼 쓰면 복사할 때 채워 넣을 수 있어요)">'+esc(x.b)+'</textarea><div class="pg"><button class="mini on" data-x="save">저장</button><button class="mini" data-x="cancel">취소</button></div></li>';
     const hs=holes(x.b);
-    return '<li class="tp" data-tp="'+esc(x.id)+'"><div class="tph"><b>'+esc(x.t||'(제목 없음)')+'</b>'+(hs.length?'<span class="tag mute">'+esc(hs.join(' '))+'</span>':'')+'<span class="sp"></span><button class="mini sm on" data-x="copy">복사</button><button class="ic" data-x="edit" aria-label="수정">✎</button><button class="ic del" data-x="del" aria-label="삭제">✕</button></div><div class="tpp">'+esc(x.b)+'</div>'+
+    const op=tpOpen===x.id;
+    return '<li class="tp'+(op?' op':'')+'" data-tp="'+esc(x.id)+'"><div class="tph"><button class="tpk" data-x="open" aria-expanded="'+op+'">'+esc(x.t||'(제목 없음)')+' <span class="cv">'+(op?'▴':'▾')+'</span></button><span class="sp"></span><button class="mini sm on" data-x="copy">복사</button>'+(op?'<button class="ic" data-x="edit" aria-label="수정">✎</button><button class="ic del" data-x="del" aria-label="삭제">✕</button>':'')+'</div>'+(op?'<div class="tpp">'+esc(x.b)+'</div>':'')+
       (tpFill===x.id?'<div class="fill">'+hs.map(h=>'<label>'+esc(h.slice(1,-1))+'<input data-h="'+esc(h)+'"></label>').join('')+'<button class="mini on" data-x="fillgo">채워서 복사</button></div>':'')+'</li>'}).join('')||'<li class="empty">아직 문구가 없어요.</li>';
 }
 const copyTxt=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}};
 $('mKnow').addEventListener('input',e=>{MM.know=e.target.value;saveMM('svKnow')});
 $('mMemo').addEventListener('input',e=>{MM.memo=e.target.value;saveMM('svMemo')});
-$('tpAdd').addEventListener('click',()=>{const id='t'+Date.now();MM.tpl.unshift({id,t:'',b:''});tpEdit=id;tpFill=null;renderMemo();$('tpL').querySelector('.tpt').focus()});
+$('tpAdd').addEventListener('click',()=>{const id='t'+Date.now();MM.tpl.unshift({id,c:tpCat,t:'',b:''});tpEdit=id;tpFill=null;renderMemo();$('tpL').querySelector('.tpt').focus()});
 $('tpL').addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;const li=b.closest('[data-tp]'),id=li.dataset.tp,x=MM.tpl.find(v=>v.id===id),a=b.dataset.x;if(!x)return;
   if(a==='copy'){if(holes(x.b).length){tpFill=tpFill===id?null:id;renderMemo();const f=$('tpL').querySelector('.fill input');if(f)f.focus();return}await copyTxt(x.b);toast('"'+(x.t||'문구')+'"를 복사했어요.')}
   else if(a==='fillgo'){let t=x.b;li.querySelectorAll('.fill input').forEach(i=>{if(i.value)t=t.split(i.dataset.h).join(i.value)});await copyTxt(t);tpFill=null;renderMemo();toast('채워서 복사했어요.')}
+  else if(a==='open'){tpOpen=tpOpen===id?null:id;tpFill=null;renderMemo()}
+  else if(a==='cat'){x.c=b.dataset.c;li.querySelectorAll('[data-x=cat]').forEach(v=>v.classList.toggle('on',v===b))}
   else if(a==='edit'){tpEdit=id;tpFill=null;renderMemo()}
   else if(a==='cancel'){if(!x.t&&!x.b)MM.tpl=MM.tpl.filter(v=>v.id!==id);tpEdit=null;renderMemo()}
-  else if(a==='save'){x.t=li.querySelector('.tpt').value.trim();x.b=li.querySelector('.tpb').value;tpEdit=null;saveMM();renderMemo();toast('저장했어요.')}
+  else if(a==='save'){x.t=li.querySelector('.tpt').value.trim();x.b=li.querySelector('.tpb').value;tpEdit=null;tpCat=x.c;tpOpen=id;saveMM();renderMemo();toast('저장했어요.')}
   else if(a==='del'){if(b.dataset.sure){const i=MM.tpl.indexOf(x);MM.tpl.splice(i,1);saveMM();renderMemo();toast('문구를 지웠어요.',()=>{MM.tpl.splice(i,0,x);saveMM();renderMemo()})}else{b.dataset.sure=1;b.textContent='지우기?';b.style.width='auto';b.style.padding='0 10px';b.style.borderRadius='99px'}}});
+$('tpCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;tpCat=b.dataset.c;tpOpen=tpFill=tpEdit=null;renderMemo()});
 $('tpL').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.fill')){e.preventDefault();e.target.closest('li').querySelector('[data-x=fillgo]').click()}});
 $('bkOut').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(MM,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='FC업무보드-메모-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
-$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),t:String(v.t||''),b:v.b}))};saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
+$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),c:v.c==='rn'?'rn':'new',t:String(v.t||''),b:v.b}))};saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
 addEventListener('pagehide',()=>{gen++;session=null;cs=[];rn=[]});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
