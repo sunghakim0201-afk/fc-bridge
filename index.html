@@ -148,6 +148,8 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 .fh .fbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.fh .cv{font-size:12px;color:var(--mute)}
 .fd.closed .mh #tpAdd{display:none}
 .nbody{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tbT{min-height:28px;min-width:28px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}.tbT.on{background:var(--ink);color:#fff}
+.fh{display:flex;align-items:center;gap:6px}.fh .sp{flex:1}
 </style>
 </head>
 <body>
@@ -204,7 +206,7 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 <div class="wrap" id="mm" hidden>
  <p class="hint">메모와 문구는 이 PC 브라우저에만 저장돼요. 쓰는 대로 자동 저장되고, 브라우저 기록을 지우면 사라지니 가끔 백업해 두세요.</p>
  <div class="grid">
-  <section class="pn full fd" data-fd="know"><h2 class="fh"><button type="button" class="fbtn" aria-expanded="true">Check <span class="cv">▴</span></button> <span class="sv" id="svKnow"></span></h2><div class="fb"><div class="tb" data-for="mKnow"><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div><div id="mKnow" class="mt sm" contenteditable="true" data-ph="휴가일, 스피닝 채널처럼 늘 보는 내용"></div></div></section>
+  <section class="pn full fd" data-fd="know"><h2 class="fh"><button type="button" class="fbtn" aria-expanded="true">Check <span class="cv">▴</span></button> <span class="sv" id="svKnow"></span><span class="sp"></span><button type="button" class="tbT" data-tbt aria-label="글씨 꾸미기 열기" title="글씨 꾸미기">가</button></h2><div class="fb"><div class="tb" data-for="mKnow" hidden><button data-cmd="bold" title="굵게"><b>B</b></button><span class="tbs"></span><button data-size="2" title="작게">작게</button><button data-size="3" title="보통">보통</button><button data-size="5" title="크게">크게</button><button data-size="6" title="아주 크게">아주 크게</button><span class="tbs"></span><button class="sw" data-color="#1f2328" style="background:#1f2328" title="검정" aria-label="검정 글자"></button><button class="sw" data-color="#d63031" style="background:#d63031" title="빨강" aria-label="빨강 글자"></button><button class="sw" data-color="#0b66d6" style="background:#0b66d6" title="파랑" aria-label="파랑 글자"></button><button class="sw" data-color="#1e9e4a" style="background:#1e9e4a" title="초록" aria-label="초록 글자"></button><button class="sw" data-color="#e67700" style="background:#e67700" title="주황" aria-label="주황 글자"></button><button class="sw" data-color="#8a8f98" style="background:#8a8f98" title="회색" aria-label="회색 글자"></button><span class="tbs"></span><button data-cmd="removeFormat" title="서식 지우기">서식 지우기</button></div><div id="mKnow" class="mt sm" contenteditable="true" data-ph="휴가일, 스피닝 채널처럼 늘 보는 내용"></div></div></section>
   <section class="pn full fd" data-fd="memo"><div class="mh"><h2 class="fh" style="margin:0"><button type="button" class="fbtn" aria-expanded="true">메모 <b id="ntN">0</b> <span class="cv">▴</span></button> <span class="sv" id="svMemo"></span></h2><span class="sp"></span><button type="button" class="mini" id="ntAdd">+ 메모 추가</button></div><div class="fb"><ul id="ntL"></ul></div></section>
   <section class="pn full fd" data-fd="tp"><div class="mh"><h2 class="fh" style="margin:0"><button type="button" class="fbtn" aria-expanded="true">자주 쓰는 문구 <span class="cv">▴</span></button></h2><span class="sp"></span><button type="button" class="mini" id="tpAdd">+ 문구 추가</button></div><div class="fb"><div class="pg" id="tpCats" style="margin:8px 0 2px"></div><ul id="tpL"></ul></div></section>
  </div>
@@ -616,21 +618,22 @@ if(MM.knowH==null)MM.knowH=txt2h(MM.know||'');if(MM.memoH==null)MM.memoH=txt2h(M
 MM.knowH=clean(MM.knowH);
 if(!Array.isArray(MM.notes)){MM.notes=[];if((MM.memo||'').trim()||/<(b|font|span)/.test(MM.memoH||''))MM.notes.push({id:'n'+Date.now(),t:'메모',h:clean(MM.memoH)})}
 MM.notes.forEach(n=>n.h=clean(n.h||''));
-let ntOpen=null;
+let ntOpen=null,ntTb=null;
 function renderNotes(){
   $('ntN').textContent=MM.notes.length;
   $('ntL').innerHTML=MM.notes.map(n=>{const op=ntOpen===n.id;
-    return '<li class="tp'+(op?' op':'')+'" data-nt="'+esc(n.id)+'"><div class="tph"><button class="tpk" data-n="open" aria-expanded="'+op+'">'+esc(n.t||'(제목 없음)')+' <span class="cv">'+(op?'▴':'▾')+'</span></button><span class="sp"></span>'+(op?'<button class="ic del" data-n="del" aria-label="메모 지우기">✕</button>':'')+'</div>'+
-      (op?'<div class="nbody"><input class="tpt ntT" value="'+esc(n.t)+'" placeholder="제목" aria-label="메모 제목">'+TBH+'<div class="mt" contenteditable="true" data-ph="내용을 적어 두세요">'+n.h+'</div></div>':'')+'</li>'}).join('')||'<li class="empty">아직 메모가 없어요. "+ 메모 추가"를 눌러 보세요.</li>';
+    return '<li class="tp'+(op?' op':'')+'" data-nt="'+esc(n.id)+'"><div class="tph"><button class="tpk" data-n="open" aria-expanded="'+op+'">'+esc(n.t||'(제목 없음)')+' <span class="cv">'+(op?'▴':'▾')+'</span></button><span class="sp"></span>'+(op?'<button type="button" class="tbT'+(ntTb===n.id?' on':'')+'" data-tbt aria-label="글씨 꾸미기 열기" title="글씨 꾸미기">가</button><button class="ic del" data-n="del" aria-label="메모 지우기">✕</button>':'')+'</div>'+
+      (op?'<div class="nbody"><input class="tpt ntT" value="'+esc(n.t)+'" placeholder="제목" aria-label="메모 제목">'+(ntTb===n.id?TBH:TBH.replace('<div class="tb"','<div class="tb" hidden'))+'<div class="mt" contenteditable="true" data-ph="내용을 적어 두세요">'+n.h+'</div></div>':'')+'</li>'}).join('')||'<li class="empty">아직 메모가 없어요. "+ 메모 추가"를 눌러 보세요.</li>';
 }
-$('ntAdd').addEventListener('click',()=>{const id='n'+Date.now();MM.notes.unshift({id,t:'',h:''});ntOpen=id;MM.fold.memo=false;saveMM();renderMemo();$('ntL').querySelector('.ntT').focus()});
+$('ntAdd').addEventListener('click',()=>{const id='n'+Date.now();MM.notes.unshift({id,t:'',h:''});ntOpen=id;ntTb=id;MM.fold.memo=false;saveMM();renderMemo();$('ntL').querySelector('.ntT').focus()});
 $('ntL').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const id=b.closest('[data-nt]').dataset.nt,n=MM.notes.find(v=>v.id===id);if(!n)return;
-  if(b.dataset.n==='open'){ntOpen=ntOpen===id?null:id;renderNotes()}
+  if(b.dataset.n==='open'){ntOpen=ntOpen===id?null:id;ntTb=null;renderNotes()}
   else if(b.dataset.n==='del'){if(b.dataset.sure){const i=MM.notes.indexOf(n);MM.notes.splice(i,1);ntOpen=null;saveMM();renderMemo();toast('메모를 지웠어요.',()=>{MM.notes.splice(i,0,n);saveMM();renderMemo()})}else{b.dataset.sure=1;b.textContent='지우기?';b.style.width='auto';b.style.padding='0 10px';b.style.borderRadius='99px'}}});
 $('ntL').addEventListener('input',e=>{const li=e.target.closest('[data-nt]');if(!li)return;const n=MM.notes.find(v=>v.id===li.dataset.nt);if(!n)return;
   if(e.target.matches('.ntT')){n.t=e.target.value;li.querySelector('.tpk').firstChild.textContent=(n.t||'(제목 없음)')+' '}else if(e.target.matches('.mt'))n.h=clean(e.target.innerHTML);saveMM('svMemo')});
 const ed=$('mKnow');ed.addEventListener('input',()=>{MM.knowH=clean(ed.innerHTML);MM.know=ed.innerText;saveMM('svKnow')});
 $('mm').addEventListener('paste',e=>{if(!e.target.closest('.mt[contenteditable]'))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
+$('mm').addEventListener('click',e=>{const t=e.target.closest('[data-tbt]');if(!t)return;const box=t.closest('[data-nt]')||t.closest('section'),tb=box.querySelector('.tb');tb.hidden=!tb.hidden;t.classList.toggle('on',!tb.hidden);const li=t.closest('[data-nt]');if(li)ntTb=tb.hidden?null:li.dataset.nt});
 $('mm').addEventListener('mousedown',e=>{if(e.target.closest('.tb button'))e.preventDefault()});
 $('mm').addEventListener('click',e=>{const b=e.target.closest('.tb button');if(!b)return;const ed=b.closest('.tb').nextElementSibling;
     const sel=getSelection();if(!sel.rangeCount||!ed.contains(sel.anchorNode))ed.focus();
