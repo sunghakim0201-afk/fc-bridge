@@ -476,7 +476,7 @@ function render(failed){
 const DG=g=>g==='confirmed'||g==='recall';
 const GR={cs:[['confirmed','확정'],['plan','등록 예정'],['recall','재연락 필요'],['unsure','애매']],rn:[['confirmed','확정'],['plan','재등록 예정'],['recall','재연락 필요'],['unsure','애매']]};
 const gname=(k,g)=>(GR[k].find(x=>x[0]===g)||[0,''])[1];
-const rdone=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미/.test(s||'');
+const rdone=s=>/^(등록|재등록)/.test(s||'')&&!/거부|미|예정|대기|보류/.test(s||'');
 const seatTags=(c,unk)=>{const a=S.seat[c.id]?'#'+S.seat[c.id]+'번':unk?'자리 ?':'',b=S.exp[c.id]?'경험 '+S.exp[c.id]:unk?'경험 ?':'';return '<span class="st">'+[a,b].filter(Boolean).map(v=>'<span class="tag'+(/\?/.test(v)?' unk':'')+'">'+esc(v)+'</span>').join('')+'</span>'};
 const dday=x=>{if(!x.ed)return '';const n=dd(x.ed);return n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n};
 const K={
