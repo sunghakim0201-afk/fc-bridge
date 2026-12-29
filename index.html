@@ -227,7 +227,7 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
   <section class="pn full" id="rnAllBox"><div class="mh"><button type="button" class="ic" id="rnPrev" aria-label="이전 달">‹</button><b id="rnMon"></b><button type="button" class="ic" id="rnNext" aria-label="다음 달">›</button><span class="sp"></span><span class="cnt"><b id="rnCnt">0</b>명</span><button type="button" class="ic" id="rnTog" aria-controls="rnAllWrap"></button></div>
    <div id="rnAllWrap"><div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:left">미분류만</button><span class="tag mute">헬스·스피닝, 거부 제외</span></div><ul id="rnAll"></ul></div></section>
   <section class="pn hot full" hidden><h2>연락 필요 <b id="rnDueN">0</b></h2><ul id="rnDue"></ul></section>
-  <section class="pn full"><span id="rnMyN" hidden></span><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul></section>
+  <section class="pn full"><span id="rnMyN" hidden></span><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul><div class="pg" style="margin-top:12px"><button type="button" class="mini sm" id="rhB">✓로 뺀 회원</button><button type="button" class="mini sm" id="snB">분류 기록 되돌리기</button></div><ul id="rhL" hidden></ul><ul id="snL" hidden></ul></section>
  </div>
 </div>
 <div class="wrap" id="mm" hidden>
@@ -272,6 +272,14 @@ const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);
 let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:'',rnHide:{}};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
+// 하루 한 번 분류 기록 사본 (최근 14일)
+function snapList(){try{return JSON.parse(localStorage.getItem('fc.board.snap')||'[]')}catch(e){return []}}
+function snap(){try{const L=snapList(),t=today();if(L.some(v=>v.d===t)||!Object.keys(S.my||{}).length)return;L.push({d:t,my:S.my,rnHide:S.rnHide||{}});localStorage.setItem('fc.board.snap',JSON.stringify(L.slice(-14)))}catch(e){}}
+// 다른 창에서 바뀐 내용을 받아서, 오래된 화면이 새 내용을 덮어쓰지 않게
+window.addEventListener('storage',e=>{try{
+  if(e.key==='fc.board'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));if(typeof render==='function')render()}
+  if(e.key==='fc.memo'&&e.newValue&&typeof MM!=='undefined'){const j=JSON.parse(e.newValue);if(!$('mm').contains(document.activeElement)){Object.assign(MM,j);if(MM.cats&&typeof TPC!=='undefined'){Object.assign(TPC,MM.cats);MM.cats=TPC}renderMemo()}}
+}catch(_){}});
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach','hide','rnHide'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
 
 let session=null,cs=[],rn=[],tab='cs',popOpen=null,popKey=null,editSeat=null,timer=null,open=null,F={cs:'all',rn:'all'},G={cs:'',rn:''},Q={cs:'',rn:''};
@@ -343,7 +351,10 @@ async function load(quiet){
     rnMap=new Map();rms.forEach((m,i)=>rnMap.set(m,r[ms.length+i].filter(okR).map(x=>({...x,ed:D(x.finalExpiryDate)}))));
     rn=uniq([...rnMap.values()].flat());
     for(const v of Object.values(S.my))if(!DG(v.group))v.date='';
-    {const ids=new Set(rn.map(x=>String(x.id)));for(const[id,v]of Object.entries(S.my))if(v.m&&rnMap.has(v.m)&&!ids.has(id))delete S.my[id];keep()}
+    snap();
+    // 짐브릿지에서 재등록·재등록 거부로 바뀐 회원만 분류에서 뺌 (목록에 안 보인다는 이유만으로는 지우지 않음)
+    {const gone=new Set(r.slice(ms.length).flat().filter(x=>x&&(rdone(x.renewalRegistrationStatus)||/거부/.test(x.renewalRegistrationStatus||''))).map(x=>String(x.id)));
+     for(const id of Object.keys(S.my))if(gone.has(id))delete S.my[id];keep()}
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
     $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
@@ -539,7 +550,20 @@ function renderMy(k){
   if(q&&A.length){if(k==='rn')S.rnOpen=true,$('rnAllWrap').hidden=false;else $(k+'AllBox').open=true}
   document.querySelectorAll('[data-f^="'+k+':"]').forEach(b=>b.classList.toggle('on',b.dataset.f===k+':'+F[k]));
   $(k+'All').innerHTML=A.map(x=>row(k,x,'all')).join('')||'<li class="empty">해당하는 회원이 없어요.</li>';
+  if(k==='rn')renderRestore(byId);
 }
+let rhOpen=false,snOpen=false;
+function renderRestore(byId){
+  const H=Object.keys(S.rnHide||{}).map(id=>byId.get(id)).filter(Boolean);
+  $('rhB').textContent='✓로 뺀 회원 '+H.length+'명 '+(rhOpen?'▴':'▾');$('rhB').classList.toggle('on',rhOpen);$('rhL').hidden=!rhOpen;
+  $('rhL').innerHTML=H.map(x=>'<li class="r"><span class="n">'+esc(K.rn.name(x))+'</span>'+K.rn.tags(x)+(S.my[x.id]?'<span class="tag">'+esc(gname('rn',S.my[x.id].group))+'</span>':'')+'<span class="sp" style="flex:1"></span><button class="mini sm" data-unhide="'+esc(x.id)+'">되돌리기</button></li>').join('')||'<li class="empty">없어요.</li>';
+  const L=snapList().slice().reverse();$('snB').classList.toggle('on',snOpen);$('snL').hidden=!snOpen;
+  $('snL').innerHTML=L.map(v=>{const miss=Object.keys(v.my||{}).filter(id=>!S.my[id]).length;return '<li class="r"><span class="t">'+esc(md(v.d))+'</span><span class="m">그날 분류 '+Object.keys(v.my||{}).length+'명 · 지금 없는 '+miss+'명</span><button class="mini sm'+(miss?' on':'')+'" data-snap="'+esc(v.d)+'"'+(miss?'':' disabled')+'>없는 '+miss+'명 되살리기</button></li>'}).join('')||'<li class="empty">아직 저장된 기록이 없어요. 오늘부터 하루 한 번 자동으로 남아요.</li>';
+}
+$('rhB').addEventListener('click',()=>{rhOpen=!rhOpen;renderMy('rn')});
+$('snB').addEventListener('click',()=>{snOpen=!snOpen;renderMy('rn')});
+$('rhL').addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;delete S.rnHide[b.dataset.unhide];keep();renderMy('rn');toast('목록으로 되돌렸어요.')});
+$('snL').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');if(!b)return;const v=snapList().find(x=>x.d===b.dataset.snap);if(!v)return;let n=0;for(const[id,m]of Object.entries(v.my||{}))if(!S.my[id]){S.my[id]=m;n++}keep();renderMy('rn');toast(n+'명의 분류를 되살렸어요. 지금 있는 분류는 그대로예요.')});
 document.addEventListener('click',async e=>{
   const f=e.target.closest('[data-f]');if(f){const[k,v]=f.dataset.f.split(':');F[k]=v;renderMy(k);return}
   const g2=e.target.closest('[data-g2]');if(g2){const[k,v]=g2.dataset.g2.split(':');G[k]=v;renderMy(k);return}
