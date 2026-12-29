@@ -520,7 +520,7 @@ function row(k,x,mode,al){
     const d=n=>addD(t,n),m=my||{};
     h+='<li class="pop" data-k="'+k+'" data-m="'+mode+'" data-rid="'+esc(x.id)+'">'+(called?'<span class="tag mute" style="justify-self:start">다음 연락은 언제 할까요?</span>':'')+
      '<div class="pg"><span>분류</span>'+GR[k].map(([g,l])=>'<button class="mini'+(m.group===g?' on':'')+'" data-r="grp" data-g="'+g+'">'+l+'</button>').join('')+'</div>'+
-     (my?(k!=='rn'||DG(m.group)?'<div class="pg"><span>날짜</span><input type="date" data-rf2="date" value="'+esc(m.date||'')+'" aria-label="날짜" style="width:auto"></div>':'')+
+     (my?(k!=='rn'||DG(m.group)?'<div class="pg"><span>날짜</span><input type="date" data-dt="1" value="'+esc(m.date||'')+'" aria-label="날짜" style="width:auto"><button class="mini on" data-r="dok">확인</button></div>':'')+
      '<div class="pg"><span>메모</span><input data-rf2="note" value="'+esc(m.note||'')+'" placeholder="예: 월급날 연락" style="flex:1;width:auto"></div>'+
      '<div class="pg"><span></span><button class="mini" data-r="del">분류 해제</button><button class="mini on" data-r="close">닫기</button></div>':'<span class="tag mute" style="justify-self:start">분류를 골라 주세요. 확정·재연락 필요는 날짜도 정할 수 있어요</span>')+'</li>';
   }
@@ -575,6 +575,7 @@ document.addEventListener('click',async e=>{
   if(a==='more'){open=open===o?null:o;renderMy(k);return}
   if(a==='tpl'){open=open===o+'tpl'?null:o+'tpl';popKey=null;renderMy(k);return}
   if(a==='ack'){(S.ack[id]=S.ack[id]||{})[b.dataset.rule]=b.dataset.b;keep();toast(nm+'님 알림을 확인 처리했어요.');renderMy(k);return}
+  if(a==='dok'){if(!my)return;const v=(li.querySelector('input[data-dt]')||{}).value||'';my.date=v;open=null;keep();renderMy(k);toast(v?nm+'님 날짜를 '+md(v)+'로 정했어요.':nm+'님 날짜를 지웠어요.');return}
   if(a==='grp'){const g=b.dataset.g;if(my){my.group=g;if(k==='rn'&&!DG(g))my.date=''}else{M[id]={group:g,date:'',note:'',last:'',m:x.month||''};toast(nm+'님을 "'+gname(k,g)+'"(으)로 분류했어요.'+(DG(g)?' 날짜도 골라 주세요.':''))}keep();renderMy(k);return}
   if(!my)return;
   if(a==='call'){if(my.last!==t){my.last=t;open=o;toast(nm+'님 오늘 연락 체크했어요. 다음 연락 날짜를 골라 주세요.')}else open=open===o?null:o}
@@ -583,6 +584,7 @@ document.addEventListener('click',async e=>{
   else if(a==='close')open=null;
   keep();renderMy(k);
 });
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-dt]')){e.preventDefault();e.target.parentNode.querySelector('[data-r=dok]').click()}});
 document.addEventListener('change',e=>{const f=e.target,key=f.dataset.rf2;if(!key)return;const li=f.closest('[data-rid]'),M=K[li.dataset.k].my(),id=li.dataset.rid;if(!M[id])return;M[id][key]=f.value.trim();if(key==='date')open=null;keep();renderMy(li.dataset.k)});
 for(const k of['cs','rn'])$('q'+k).addEventListener('input',e=>{Q[k]=e.target.value.trim();k==='cs'?render():renderMy(k)});
 async function copy(txt,m){try{await navigator.clipboard.writeText(txt);toast(m);return true}catch(e){toast('복사가 막혔어요. 직접 선택해서 복사해 주세요.');return false}}
