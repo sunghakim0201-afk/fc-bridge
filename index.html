@@ -224,10 +224,10 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 <div class="wrap" id="rn" hidden>
  <div class="srch"><input type="search" id="qrn" placeholder="이름 검색" aria-label="이름 검색"></div>
  <div class="grid">
+  <section class="pn hot full" id="rnDueBox" hidden><h2>오늘 연락할 회원 <b id="rnDueN">0</b></h2><ul id="rnDue"></ul></section>
+  <section class="pn full"><span id="rnMyN" hidden></span><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul><div class="pg" style="margin-top:12px"><button type="button" class="mini sm" id="rhB">✓로 뺀 회원</button><button type="button" class="mini sm" id="snB">분류 기록 되돌리기</button></div><ul id="rhL" hidden></ul><ul id="snL" hidden></ul></section>
   <section class="pn full" id="rnAllBox"><div class="mh"><button type="button" class="ic" id="rnPrev" aria-label="이전 달">‹</button><b id="rnMon"></b><button type="button" class="ic" id="rnNext" aria-label="다음 달">›</button><span class="sp"></span><span class="cnt"><b id="rnCnt">0</b>명</span><button type="button" class="ic" id="rnTog" aria-controls="rnAllWrap"></button></div>
    <div id="rnAllWrap"><div class="pg" style="margin:8px 0 6px"><button class="mini on" data-f="rn:all">전체</button><button class="mini" data-f="rn:left">미분류만</button><span class="tag mute">헬스·스피닝, 거부 제외</span></div><ul id="rnAll"></ul></div></section>
-  <section class="pn hot full" hidden><h2>연락 필요 <b id="rnDueN">0</b></h2><ul id="rnDue"></ul></section>
-  <section class="pn full"><span id="rnMyN" hidden></span><div class="pg" id="rnChips" style="margin:2px 0 6px"></div><ul id="rnMy"></ul><div class="pg" style="margin-top:12px"><button type="button" class="mini sm" id="rhB">✓로 뺀 회원</button><button type="button" class="mini sm" id="snB">분류 기록 되돌리기</button></div><ul id="rhL" hidden></ul><ul id="snL" hidden></ul></section>
  </div>
 </div>
 <div class="wrap" id="mm" hidden>
@@ -270,7 +270,7 @@ const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);
 
 // 이 브라우저에 저장: 기록 id 기준 표시만 (이름 없음)
 let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:'',rnHide:{}};
-try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')}}catch(e){}
+try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')};S.rnOpen=false}catch(e){}
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 // 하루 한 번 분류 기록 사본 (최근 14일)
 function snapList(){try{return JSON.parse(localStorage.getItem('fc.board.snap')||'[]')}catch(e){return []}}
@@ -531,12 +531,13 @@ function renderMy(k){
   const byId=new Map(C.list().map(x=>[String(x.id),x]));
   const mine=k==='cs'?[]:Object.keys(M).map(id=>byId.get(id)).filter(x=>x&&!S.rnHide[x.id]);
   const due=mine.filter(x=>M[x.id].date&&M[x.id].date<=t&&!C.done(x)).sort((a,b)=>M[a.id].date.localeCompare(M[b.id].date));
-  const dueIds=new Set(due.map(x=>x.id)),auto=autoAlerts(k).filter(a=>!dueIds.has(a.x.id));
+  const dueIds=new Set(due.map(x=>x.id)),auto=k==='rn'?[]:autoAlerts(k).filter(a=>!dueIds.has(a.x.id));
   const items=[...auto.filter(a=>a.pri===0).map(a=>[a.x,a]),...due.map(x=>[x,null]),...auto.filter(a=>a.pri!==0).map(a=>[a.x,a])];
   const left=due.filter(x=>M[x.id].last!==t).length,bd=$(k==='cs'?'bCs':'bRn');bd.textContent=left;bd.hidden=!left||k==='cs';
   $(k+'DueN').textContent=items.length;
   const iv=items.filter(([x])=>hit(x));
   $(k+'Due').innerHTML=iv.map(([x,a])=>row(k,x,'due',a)).join('')||'<li class="empty">'+(q&&items.length?'검색 결과가 없어요.':'지금 연락할 사람이 없어요.')+'</li>';
+  if(k==='rn')$('rnDueBox').hidden=!items.length;
   const rest=mine.filter(hit).sort((a,b)=>(M[a.id].date||'9999').localeCompare(M[b.id].date||'9999')||C.key(a).localeCompare(C.key(b)));
   if(k==='rn'){$(k+'MyN').textContent=mine.length;
   $(k+'Chips').innerHTML='<button class="mini'+(G[k]?'':' on')+'" data-g2="'+k+':">전체 '+mine.length+'</button>'+GR[k].map(([g,l])=>{const n=mine.filter(x=>M[x.id].group===g).length;return '<button class="mini'+(G[k]===g?' on':'')+'" data-g2="'+k+':'+g+'">'+l+' '+n+'</button>'}).join('');
