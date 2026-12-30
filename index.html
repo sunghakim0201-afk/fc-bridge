@@ -276,7 +276,7 @@ try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')};S.rnOpen=fals
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
 // 하루 한 번 분류 기록 사본 (최근 14일)
 function snapList(){try{return JSON.parse(localStorage.getItem('fc.board.snap')||'[]')}catch(e){return []}}
-function snap(){try{const L=snapList(),t=today();if(L.some(v=>v.d===t)||!Object.keys(S.my||{}).length)return;L.push({d:t,my:S.my,rnHide:S.rnHide||{},man:S.man||{}});localStorage.setItem('fc.board.snap',JSON.stringify(L.slice(-14)))}catch(e){}}
+function snap(force,why){try{const L=snapList(),t=today();if((!force&&L.some(v=>v.d===t))||!Object.keys(S.my||{}).length)return;const n=new Date();L.push({d:t,tm:pad(n.getHours())+':'+pad(n.getMinutes()),why:why||'',my:JSON.parse(JSON.stringify(S.my)),rnHide:S.rnHide||{},man:S.man||{}});localStorage.setItem('fc.board.snap',JSON.stringify(L.slice(-20)))}catch(e){}}
 // 다른 창에서 바뀐 내용을 받아서, 오래된 화면이 새 내용을 덮어쓰지 않게
 window.addEventListener('storage',e=>{try{
   if(e.key==='fc.board'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));if(typeof render==='function')render()}
@@ -355,8 +355,11 @@ async function load(quiet){
     for(const v of Object.values(S.my))if(!DG(v.group))v.date='';
     snap();
     // 짐브릿지에서 재등록·재등록 거부로 바뀐 회원만 분류에서 뺌 (목록에 안 보인다는 이유만으로는 지우지 않음)
-    {const gone=new Set(r.slice(ms.length).flat().filter(x=>x&&(rdone(x.renewalRegistrationStatus)||/거부/.test(x.renewalRegistrationStatus||''))).map(x=>String(x.id)));
-     for(const id of Object.keys(S.my))if(gone.has(id))delete S.my[id];keep()}
+    // 회원마다 가장 최근 달 기록의 상태로만 판단 (지난달 기록의 '재등록'으로 지우지 않게)
+    {const last=new Map();for(const x of r.slice(ms.length).flat()){if(!x)continue;const id=String(x.id),p=last.get(id);if(!p||(x.month||'')>=(p.month||''))last.set(id,x)}
+     const gone=Object.keys(S.my).filter(id=>{const x=last.get(id);return x&&(rdone(x.renewalRegistrationStatus)||/거부/.test(x.renewalRegistrationStatus||''))});
+     if(gone.length){snap(true,'자동 제외 '+gone.length+'명 전');for(const id of gone)delete S.my[id];toast('짐브릿지에서 재등록·거부로 바뀐 '+gone.length+'명을 분류에서 뺐어요. 아래 "분류 기록 되돌리기"로 되살릴 수 있어요.')}
+     keep()}
     const names=[...new Set(cs.map(c=>c.consultant).filter(Boolean))].sort();
     if(S.who&&!names.includes(S.who))names.push(S.who);
     $('who').innerHTML='<option value="">담당 전체</option>'+names.map(n=>'<option'+(n===S.who?' selected':'')+'>'+esc(n)+'</option>').join('');
@@ -578,13 +581,13 @@ function renderRestore(byId){
   const H=Object.keys(S.rnHide||{}).map(id=>byId.get(id)).filter(Boolean);
   $('rhB').textContent='✓로 뺀 회원 '+H.length+'명 '+(rhOpen?'▴':'▾');$('rhB').classList.toggle('on',rhOpen);$('rhL').hidden=!rhOpen;
   $('rhL').innerHTML=H.map(x=>'<li class="r"><span class="n">'+esc(K.rn.name(x))+'</span>'+K.rn.tags(x)+(S.my[x.id]?'<span class="tag">'+esc(gname('rn',S.my[x.id].group))+'</span>':'')+'<span class="sp" style="flex:1"></span><button class="mini sm" data-unhide="'+esc(x.id)+'">되돌리기</button></li>').join('')||'<li class="empty">없어요.</li>';
-  const L=snapList().slice().reverse();$('snB').classList.toggle('on',snOpen);$('snL').hidden=!snOpen;
-  $('snL').innerHTML=L.map(v=>{const miss=Object.keys(v.my||{}).filter(id=>!S.my[id]).length;return '<li class="r"><span class="t">'+esc(md(v.d))+'</span><span class="m">그날 분류 '+Object.keys(v.my||{}).length+'명 · 지금 없는 '+miss+'명</span><button class="mini sm'+(miss?' on':'')+'" data-snap="'+esc(v.d)+'"'+(miss?'':' disabled')+'>없는 '+miss+'명 되살리기</button></li>'}).join('')||'<li class="empty">아직 저장된 기록이 없어요. 오늘부터 하루 한 번 자동으로 남아요.</li>';
+  const L=snapList().map((v,i)=>({...v,i})).reverse();$('snB').classList.toggle('on',snOpen);$('snL').hidden=!snOpen;
+  $('snL').innerHTML=L.map(v=>{const miss=Object.keys(v.my||{}).filter(id=>!S.my[id]).length;return '<li class="r"><span class="t">'+esc(md(v.d)+(v.tm?' '+v.tm:''))+'</span><span class="m">'+(v.why?esc(v.why)+' · ':'')+'분류 '+Object.keys(v.my||{}).length+'명 · 지금 없는 '+miss+'명</span><button class="mini sm'+(miss?' on':'')+'" data-snap="'+v.i+'"'+(miss?'':' disabled')+'>없는 '+miss+'명 되살리기</button></li>'}).join('')||'<li class="empty">아직 저장된 기록이 없어요. 오늘부터 하루 한 번 자동으로 남아요.</li>';
 }
 $('rhB').addEventListener('click',()=>{rhOpen=!rhOpen;renderMy('rn')});
 $('snB').addEventListener('click',()=>{snOpen=!snOpen;renderMy('rn')});
 $('rhL').addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;delete S.rnHide[b.dataset.unhide];keep();renderMy('rn');toast('목록으로 되돌렸어요.')});
-$('snL').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');if(!b)return;const v=snapList().find(x=>x.d===b.dataset.snap);if(!v)return;let n=0;for(const[id,m]of Object.entries(v.my||{}))if(!S.my[id]){if(/^m\d/.test(id)&&!(S.man||{})[id]){if(!(v.man||{})[id])continue;S.man[id]=v.man[id]}S.my[id]=m;n++}keep();renderMy('rn');toast(n+'명의 분류를 되살렸어요. 지금 있는 분류는 그대로예요.')});
+$('snL').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');if(!b)return;const v=snapList()[+b.dataset.snap];if(!v)return;let n=0;for(const[id,m]of Object.entries(v.my||{}))if(!S.my[id]){if(/^m\d/.test(id)&&!(S.man||{})[id]){if(!(v.man||{})[id])continue;S.man[id]=v.man[id]}S.my[id]=m;n++}keep();renderMy('rn');toast(n+'명의 분류를 되살렸어요. 지금 있는 분류는 그대로예요.')});
 document.addEventListener('click',async e=>{
   const f=e.target.closest('[data-f]');if(f){const[k,v]=f.dataset.f.split(':');F[k]=v;renderMy(k);return}
   const g2=e.target.closest('[data-g2]');if(g2){const[k,v]=g2.dataset.g2.split(':');G[k]=v;renderMy(k);return}
