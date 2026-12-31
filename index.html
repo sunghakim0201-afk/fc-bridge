@@ -182,6 +182,11 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 .manf .pg>span:first-child{min-width:3em;font-size:13px;color:var(--mute)}
 .newver{position:sticky;top:0;z-index:50;background:#fff4d6;border-bottom:1px solid #f0c36d;padding:8px 16px;font-size:14px;display:flex;align-items:center;gap:10px;justify-content:center}
 button,input,textarea,select{font-family:inherit}
+#tpEd .tpp{max-height:440px;overflow:auto}
+#tpEd .tpb{max-height:440px}
+#tpL{max-height:520px;overflow:auto}
+.fdt{font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;margin-right:6px}
+.catE{display:inline-flex;align-items:center;gap:2px}.catX{border:0;background:none;color:var(--red);cursor:pointer;font-size:13px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -277,7 +282,7 @@ const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);
 let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:'',rnHide:{},man:{}};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')};S.rnOpen=false}catch(e){}
 // 새 버전이 올라오면 알려 주기 (열어 둔 창이 옛 코드로 계속 도는 걸 막기)
-const APPV='2026-12-31a';
+const APPV='2026-12-31b';
 async function verCheck(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=/const APPV='([^']+)'/.exec(t);if(m&&m[1]!==APPV&&!$('newVer')){const d=document.createElement('div');d.id='newVer';d.className='newver';d.innerHTML='새 버전이 나왔어요. <button type="button" class="mini on">새로고침</button>';d.querySelector('button').addEventListener('click',()=>location.reload());document.body.prepend(d)}}catch(_){}}
 setInterval(()=>{if(!document.hidden)verCheck()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
@@ -287,7 +292,7 @@ function snap(force,why){try{const L=snapList(),t=today();if((!force&&L.some(v=>
 // 다른 창에서 바뀐 내용을 받아서, 오래된 화면이 새 내용을 덮어쓰지 않게
 window.addEventListener('storage',e=>{try{
   if(e.key==='fc.board'&&e.newValue){Object.assign(S,JSON.parse(e.newValue));if(typeof render==='function')render()}
-  if(e.key==='fc.memo'&&e.newValue&&typeof MM!=='undefined'){const j=JSON.parse(e.newValue);if(!$('mm').contains(document.activeElement)){Object.assign(MM,j);if(MM.cats&&typeof TPC!=='undefined'){Object.assign(TPC,MM.cats);MM.cats=TPC}renderMemo()}}
+  if(e.key==='fc.memo'&&e.newValue&&typeof MM!=='undefined'){const j=JSON.parse(e.newValue);if(!$('mm').contains(document.activeElement)){Object.assign(MM,j);if(MM.cats&&typeof TPC!=='undefined'){const c=MM.cats;for(const k of Object.keys(TPC))delete TPC[k];Object.assign(TPC,c);MM.cats=TPC}renderMemo()}}
 }catch(_){}});
 function prune(){const t=addD(today(),-60);for(const k of['fin','coach','hide','rnHide'])for(const[id,v]of Object.entries(S[k]))if(typeof v==='string'&&v<t)delete S[k][id];keep()}
 
@@ -673,18 +678,21 @@ if(!Array.isArray(MM.tpl))MM.tpl=[];
 MM.tpl.forEach(x=>{if(!x.c)x.c='new'});
 if(!MM.cats)MM.cats={new:'신규',rn:'재등록'};
 const TPC=MM.cats;let catEd=false;
-let tpEdit=null,tpFill=null,tpOpen=null,tpCat='new',mmT={};
+let tpEdit=null,tpFill=null,tpOpen=null,tpCat='all',mmT={},catDraft=[];
+const firstCat=()=>Object.keys(TPC)[0];
+MM.tpl.forEach(x=>{if(!TPC[x.c])x.c=firstCat()});
 const saveMM=k=>{clearTimeout(mmT[k]);mmT[k]=setTimeout(()=>{try{localStorage.setItem(MK,JSON.stringify(MM));if(k){const e=$(k);e.textContent='저장됨';setTimeout(()=>e.textContent='',1500)}}catch(e){toast('저장 공간이 꽉 찼어요. 백업 후 정리해 주세요.')}},k?500:0)};
 const holes=b=>[...new Set((b.match(/\{[^{}\n]{1,12}\}/g)||[]))];
 function renderMemo(){
   if(document.activeElement!==$('mKnow')&&$('mKnow').innerHTML!==MM.knowH)$('mKnow').innerHTML=MM.knowH;
   renderNotes();
   document.querySelectorAll('#mm .fd').forEach(sec=>{const k=sec.dataset.fd,c=!!MM.fold[k];sec.classList.toggle('closed',c);const b=sec.querySelector('.fbtn');b.setAttribute('aria-expanded',!c);b.querySelector('.cv').textContent=c?'▾':'▴';sec.querySelector('.fb').hidden=c});
-  $('tpCats').innerHTML=catEd?Object.keys(TPC).map(k=>'<input class="catIn" data-k="'+k+'" value="'+esc(TPC[k])+'" maxlength="12" aria-label="탭 이름">').join('')+'<button class="mini on" data-ce="save">저장</button><button class="mini" data-ce="cancel">취소</button>'
-    :Object.keys(TPC).map(k=>'<button class="mini'+(k===tpCat?' on':'')+'" data-c="'+k+'">'+esc(TPC[k])+' '+MM.tpl.filter(x=>x.c===k).length+'</button>').join('')+'<button class="ic" data-ce="edit" aria-label="탭 이름 바꾸기" title="탭 이름 바꾸기">✎</button>';
-  const L=MM.tpl.filter(x=>x.c===tpCat);
+  if(tpCat!=='all'&&!TPC[tpCat])tpCat='all';
+  $('tpCats').innerHTML=catEd?catDraft.filter(d=>!d.del).map(d=>'<span class="catE"><input class="catIn" data-k="'+esc(d.k)+'" value="'+esc(d.v)+'" maxlength="12" aria-label="폴더 이름"><button class="catX" data-cx="'+esc(d.k)+'" aria-label="폴더 지우기" title="폴더 지우기">✕</button></span>').join('')+'<button class="mini" data-ce="add">+ 폴더</button><button class="mini on" data-ce="save">저장</button><button class="mini" data-ce="cancel">취소</button>'
+    :'<button class="mini'+(tpCat==='all'?' on':'')+'" data-c="all">전체 '+MM.tpl.length+'</button>'+Object.keys(TPC).map(k=>'<button class="mini'+(k===tpCat?' on':'')+'" data-c="'+esc(k)+'">'+esc(TPC[k])+' '+MM.tpl.filter(x=>x.c===k).length+'</button>').join('')+'<button class="ic" data-ce="edit" aria-label="폴더 추가·이름 바꾸기" title="폴더 추가·이름 바꾸기">✎</button>';
+  const L=tpCat==='all'?MM.tpl:MM.tpl.filter(x=>x.c===tpCat);
   if(!L.some(x=>x.id===tpOpen))tpOpen=L[0]?L[0].id:null;
-  $('tpL').innerHTML=L.map(x=>'<li class="nli'+(tpOpen===x.id?' on':'')+'" data-tp="'+esc(x.id)+'"><button type="button" data-x="open"><span class="nt1">'+esc(x.t||'(제목 없음)')+'</span><span class="nt2">'+esc(x.b.replace(/\s+/g,' ').slice(0,50)||'내용 없음')+'</span></button></li>').join('')||'<li class="empty">아직 문구가 없어요.</li>';
+  $('tpL').innerHTML=L.map(x=>'<li class="nli'+(tpOpen===x.id?' on':'')+'" data-tp="'+esc(x.id)+'"><button type="button" data-x="open"><span class="nt1">'+(tpCat==='all'&&TPC[x.c]?'<span class="fdt">'+esc(TPC[x.c])+'</span>':'')+esc(x.t||'(제목 없음)')+'</span><span class="nt2">'+esc(x.b.replace(/\s+/g,' ').slice(0,50)||'내용 없음')+'</span></button></li>').join('')||'<li class="empty">아직 문구가 없어요.</li>';
   const x=MM.tpl.find(v=>v.id===tpOpen);
   if(!x){$('tpEd').innerHTML='<p class="empty nemp">"+ 문구 추가"로 문구를 넣어 주세요.</p>';return}
   if(tpEdit===x.id){$('tpEd').innerHTML='<div class="nbody" data-tp="'+esc(x.id)+'"><div class="nhd"><input class="tpt ntT" value="'+esc(x.t)+'" placeholder="제목"></div><div class="pg">'+Object.keys(TPC).map(k=>'<button class="mini'+(x.c===k?' on':'')+'" data-x="cat" data-c="'+k+'">'+esc(TPC[k])+'</button>').join('')+'</div><textarea class="tpb" placeholder="문구 ({이름}, {날짜}처럼 쓰면 복사할 때 채워 넣을 수 있어요)">'+esc(x.b)+'</textarea><div class="pg"><button class="mini on" data-x="save">저장</button><button class="mini" data-x="cancel">취소</button></div></div>';return}
@@ -768,7 +776,7 @@ $('mm').addEventListener('click',e=>{const b=e.target.closest('.tb button');if(!
     else if(b.dataset.color)document.execCommand('foreColor',false,b.dataset.color);
     ed.dispatchEvent(new Event('input',{bubbles:true}))});
 document.querySelectorAll('#mm .fbtn').forEach(b=>b.addEventListener('click',()=>{const k=b.closest('.fd').dataset.fd;MM.fold[k]=!MM.fold[k];saveMM();renderMemo()}));
-$('tpAdd').addEventListener('click',()=>{const id='t'+Date.now();MM.tpl.unshift({id,c:tpCat,t:'',b:''});tpEdit=id;tpOpen=id;tpFill=null;MM.fold.tp=false;renderMemo();$('tpEd').querySelector('.tpt').focus()});
+$('tpAdd').addEventListener('click',()=>{const id='t'+Date.now();MM.tpl.unshift({id,c:tpCat==='all'?firstCat():tpCat,t:'',b:''});tpEdit=id;tpOpen=id;tpFill=null;MM.fold.tp=false;renderMemo();$('tpEd').querySelector('.tpt').focus()});
 const tpClick=async e=>{const b=e.target.closest('[data-x]');if(!b)return;const li=b.closest('[data-tp]'),id=li.dataset.tp,x=MM.tpl.find(v=>v.id===id),a=b.dataset.x;if(!x)return;
   if(a==='copy'){if(holes(x.b).length){tpFill=tpFill===id?null:id;renderMemo();const f=$('tpEd').querySelector('.fill input');if(f)f.focus();return}await copyTxt(x.b);toast('"'+(x.t||'문구')+'"를 복사했어요.')}
   else if(a==='fillgo'){let t=x.b;li.querySelectorAll('.fill input').forEach(i=>{if(i.value)t=t.split(i.dataset.h).join(i.value)});await copyTxt(t);tpFill=null;renderMemo();toast('채워서 복사했어요.')}
@@ -776,17 +784,25 @@ const tpClick=async e=>{const b=e.target.closest('[data-x]');if(!b)return;const 
   else if(a==='cat'){x.c=b.dataset.c;li.querySelectorAll('[data-x=cat]').forEach(v=>v.classList.toggle('on',v===b))}
   else if(a==='edit'){tpEdit=id;tpFill=null;renderMemo()}
   else if(a==='cancel'){if(!x.t&&!x.b){MM.tpl=MM.tpl.filter(v=>v.id!==id);tpOpen=null}tpEdit=null;renderMemo()}
-  else if(a==='save'){x.t=li.querySelector('.tpt').value.trim();x.b=li.querySelector('.tpb').value;tpEdit=null;tpCat=x.c;tpOpen=id;saveMM();renderMemo();toast('저장했어요.')}
+  else if(a==='save'){x.t=li.querySelector('.tpt').value.trim();x.b=li.querySelector('.tpb').value;tpEdit=null;if(tpCat!=='all')tpCat=x.c;tpOpen=id;saveMM();renderMemo();toast('저장했어요.')}
   else if(a==='del'){if(b.dataset.sure){const i=MM.tpl.indexOf(x);MM.tpl.splice(i,1);tpOpen=null;saveMM();renderMemo();toast('문구를 지웠어요.',()=>{MM.tpl.splice(i,0,x);saveMM();renderMemo()})}else{b.dataset.sure=1;b.textContent='지우기?';b.style.width='auto';b.style.padding='0 10px';b.style.borderRadius='99px'}}};
 $('tpL').addEventListener('click',tpClick);$('tpEd').addEventListener('click',tpClick);
-$('tpCats').addEventListener('click',e=>{const ce=e.target.closest('[data-ce]');if(ce){const a=ce.dataset.ce;
-  if(a==='save')$('tpCats').querySelectorAll('.catIn').forEach(i=>{const v=i.value.trim();if(v)TPC[i.dataset.k]=v});
-  catEd=a==='edit';if(a==='save'){saveMM();toast('탭 이름을 바꿨어요.')}renderMemo();if(catEd)$('tpCats').querySelector('.catIn').focus();return}
+const catSync=()=>$('tpCats').querySelectorAll('.catIn').forEach(i=>{const d=catDraft.find(v=>v.k===i.dataset.k);if(d)d.v=i.value});
+$('tpCats').addEventListener('click',e=>{const cx=e.target.closest('[data-cx]');if(cx){catSync();const live=catDraft.filter(d=>!d.del);if(live.length<=1){toast('폴더는 하나 이상 있어야 해요.');return}const d=catDraft.find(v=>v.k===cx.dataset.cx);const n=MM.tpl.filter(x=>x.c===d.k).length;d.del=true;renderMemo();if(n)toast('저장하면 이 폴더의 문구 '+n+'개는 "'+(catDraft.find(v=>!v.del).v||'첫 폴더')+'" 폴더로 옮겨져요.');return}
+  const ce=e.target.closest('[data-ce]');if(ce){const a=ce.dataset.ce;
+  if(a==='edit'){catDraft=Object.keys(TPC).map(k=>({k,v:TPC[k]}));catEd=true;renderMemo();$('tpCats').querySelector('.catIn').focus();return}
+  if(a==='add'){catSync();const k='f'+Date.now();catDraft.push({k,v:'',neu:true});renderMemo();$('tpCats').querySelector('.catIn[data-k="'+k+'"]').focus();return}
+  if(a==='save'){catSync();const live=catDraft.filter(d=>!d.del&&(d.v.trim()||!d.neu));const to=live[0].k;
+    for(const d of catDraft){if(d.del||(d.neu&&!d.v.trim())){MM.tpl.forEach(x=>{if(x.c===d.k)x.c=to});delete TPC[d.k]}}
+    for(const d of live)TPC[d.k]=d.v.trim()||TPC[d.k]||'폴더';
+    const ord={};for(const d of live)ord[d.k]=TPC[d.k];for(const k of Object.keys(TPC))delete TPC[k];Object.assign(TPC,ord);
+    saveMM();toast('폴더를 저장했어요.')}
+  catEd=false;renderMemo();return}
   const b=e.target.closest('[data-c]');if(!b)return;tpCat=b.dataset.c;tpOpen=tpFill=tpEdit=null;renderMemo()});
 $('tpCats').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.catIn'))$('tpCats').querySelector('[data-ce=save]').click();if(e.key==='Escape')$('tpCats').querySelector('[data-ce=cancel]')?.click()});
 $('tpEd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.fill')){e.preventDefault();$('tpEd').querySelector('[data-x=fillgo]').click()}});
 $('bkOut').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(MM,null,1)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='FC업무보드-메모-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
-$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),knowH:clean(j.knowH!=null?String(j.knowH):txt2h(String(j.know||''))),memoH:clean(j.memoH!=null?String(j.memoH):txt2h(String(j.memo||''))),fold:{},notes:Array.isArray(j.notes)?j.notes.filter(v=>v&&typeof v.h==='string').map((v,i)=>({id:String(v.id||'n'+i),t:String(v.t||''),h:clean(v.h),u:+v.u||0,pin:!!v.pin})):[],cats:{new:String(j.cats?.new||'신규'),rn:String(j.cats?.rn||'재등록')},tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),c:v.c==='rn'?'rn':'new',t:String(v.t||''),b:v.b}))};Object.assign(TPC,MM.cats);MM.cats=TPC;if(!MM.notes.length&&(MM.memo||'').trim())MM.notes.push({id:'n'+Date.now(),t:'메모',h:MM.memoH});ntOpen=null;saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
+$('bkIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object'||!Array.isArray(j.tpl))throw 0;MM={know:String(j.know||''),memo:String(j.memo||''),knowH:clean(j.knowH!=null?String(j.knowH):txt2h(String(j.know||''))),memoH:clean(j.memoH!=null?String(j.memoH):txt2h(String(j.memo||''))),fold:{},notes:Array.isArray(j.notes)?j.notes.filter(v=>v&&typeof v.h==='string').map((v,i)=>({id:String(v.id||'n'+i),t:String(v.t||''),h:clean(v.h),u:+v.u||0,pin:!!v.pin})):[],cats:(j.cats&&typeof j.cats==='object'&&Object.keys(j.cats).length)?Object.fromEntries(Object.entries(j.cats).map(([k,v])=>[String(k),String(v)])):{new:'신규',rn:'재등록'},tpl:j.tpl.filter(v=>v&&typeof v.b==='string').map((v,i)=>({id:String(v.id||'t'+i),c:String(v.c||''),t:String(v.t||''),b:v.b}))};{const c=MM.cats;for(const k of Object.keys(TPC))delete TPC[k];Object.assign(TPC,c);MM.cats=TPC;MM.tpl.forEach(x=>{if(!TPC[x.c])x.c=firstCat()})}if(!MM.notes.length&&(MM.memo||'').trim())MM.notes.push({id:'n'+Date.now(),t:'메모',h:MM.memoH});ntOpen=null;saveMM();renderMemo();toast('백업을 불러왔어요.')}catch(_){toast('백업 파일을 읽지 못했어요.')}e.target.value=''});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render()});
 addEventListener('pagehide',()=>{gen++;session=null;cs=[];rn=[]});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
