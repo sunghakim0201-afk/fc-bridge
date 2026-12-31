@@ -194,6 +194,7 @@ button,input,textarea,select{font-family:inherit}
 @container (max-width:620px){.nwrap{grid-template-columns:1fr}.nside{max-height:240px}}
 @media(max-width:1100px){.mrow{grid-template-columns:1fr}.mrow [data-fd=know] .mt.sm[contenteditable]{min-height:90px}}
 [data-fd=tp]{container-type:inline-size}
+li.lt{list-style:none;padding:8px 0 2px}
 </style>
 </head>
 <body>
@@ -289,7 +290,7 @@ const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);
 let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:'',rnHide:{},man:{}};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')};S.rnOpen=false}catch(e){}
 // 새 버전이 올라오면 알려 주기 (열어 둔 창이 옛 코드로 계속 도는 걸 막기)
-const APPV='2026-12-31c';
+const APPV='2026-12-31d';
 async function verCheck(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=/const APPV='([^']+)'/.exec(t);if(m&&m[1]!==APPV&&!$('newVer')){const d=document.createElement('div');d.id='newVer';d.className='newver';d.innerHTML='새 버전이 나왔어요. <button type="button" class="mini on">새로고침</button>';d.querySelector('button').addEventListener('click',()=>location.reload());document.body.prepend(d)}}catch(_){}}
 setInterval(()=>{if(!document.hidden)verCheck()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
@@ -462,6 +463,8 @@ function edHTML(c){
    '<div class="pg"><span></span>'+(c.moved?'<button class="mini" data-a="edreset">짐브릿지 일정으로 되돌리기 ('+esc(md(c.osd)+' '+c.ost)+')</button>':'')+'<button class="mini on" data-a="edok">닫기</button></div>'+
    '<span class="tag mute" style="justify-self:start;white-space:normal">바꾼 날짜는 이 보드에만 적용돼요. 짐브릿지에서 날짜가 바뀌면 그쪽을 따라가요.</span></li>';
 }
+let laterOpen=false;
+document.addEventListener('click',e=>{if(e.target.closest('#ltB')){laterOpen=!laterOpen;render()}});
 const trialsOn=d=>cs.filter(c=>c.trial&&c.sd===d&&pend(c)).sort((a,b)=>(a.st||'99').localeCompare(b.st||'99'));
 const coachText=d=>trialsOn(d).map(c=>'- '+dt(d).getDate()+'일 / '+(c.st||'시간 ?')+' / '+(S.seat[c.id]?S.seat[c.id]+'번':'자리 ?')+' / '+c.nm+' / 경험 '+(S.exp[c.id]||'?')).join('\n');
 
@@ -478,7 +481,9 @@ function render(failed){
   const td=cs.filter(c=>consult(c)&&c.sd===t&&hit(c)&&!S.fin[c.id]).sort(byT);
   $('tdN').textContent=td.length;$('td').innerHTML=td.map(c=>row(c,c.st||'--:--')).join('')||'<li class="empty">오늘 잡힌 상담이 없어요.</li>';
   const up=cs.filter(c=>consult(c)&&hit(c)&&!S.fin[c.id]&&pend(c)&&c.sd>t&&c.sd<=addD(t,14)).sort((a,b)=>(a.sd+a.st).localeCompare(b.sd+b.st));
-  $('up').innerHTML=up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>';
+  const later=cs.filter(c=>consult(c)&&hit(c)&&!S.fin[c.id]&&pend(c)&&(!c.sd||c.sd>addD(t,14))).sort((a,b)=>(a.sd||'9999').localeCompare(b.sd||'9999')||(a.st||'').localeCompare(b.st||''));
+  $('up').innerHTML=(up.map(c=>row(c,md(c.sd)+' '+c.st)).join('')||'<li class="empty">2주 안에 잡힌 상담이 없어요.</li>')+
+    (later.length?'<li class="lt"><button type="button" class="mini sm'+(laterOpen?' on':'')+'" id="ltB">2주 뒤·날짜 없는 상담 '+later.length+'명 '+(laterOpen?'접기 ▴':'보기 ▾')+'</button></li>'+(laterOpen?later.map(c=>row(c,c.sd?md(c.sd)+' '+c.st:'날짜 없음')).join(''):''):'');
   const pv=cs.filter(c=>hit(c)&&c.sd&&!rdone(c.status)&&c.n<3&&inMon(c)&&consult(c)&&(S.fin[c.id]||c.sd<t)).sort((a,b)=>(b.sd+b.st).localeCompare(a.sd+a.st));
   $('pvB').textContent=(S.pvOpen?'이전 상담 접기 ▴':'이전 상담 '+pv.length+'명 보기 ▾');$('pvB').classList.toggle('on',S.pvOpen);$('pv').hidden=!S.pvOpen;{const mon=cs.filter(c=>(c.originMonth||c.month||'')===M),f=p=>mon.filter(p).length;
   $('pv').innerHTML=(pv.map(c=>row(c,md(c.sd)+' '+c.st,false,true)).join('')||'<li class="empty">아직 없어요.</li>')+'<li class="why">짐브릿지 '+(+M.slice(5))+'월 명단 '+mon.length+'명 · 빠진 사람: 등록 '+f(c=>rdone(c.status))+' · 리마인드 3차 끝 '+f(c=>!rdone(c.status)&&c.n>=3)+' · 체험 '+f(c=>!consult(c))+' · 아직 상담 전 '+f(c=>consult(c)&&!rdone(c.status)&&c.n<3&&!S.fin[c.id]&&(!c.sd||c.sd>=t))+' · ✕로 지움 '+f(c=>S.hide[c.id])+'</li>'}
