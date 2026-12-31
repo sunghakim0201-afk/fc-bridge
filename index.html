@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://gym90fc.web.app; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://gym90fc.web.app; img-src data:; base-uri 'none'; form-action 'none'">
 <title>FC 업무 보드</title>
+<link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#fff,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa3ab);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--redbg:light-dark(#fde6e3,#3a1714);--redink:light-dark(#b3170e,#ff8a80);--spin:light-dark(#2457c5,#8fb0ff);--ok:light-dark(#03803c,#3ed27f)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
 button:hover{border-color:var(--ink)}
@@ -180,6 +181,7 @@ li.tp.ed{display:flex;flex-direction:column;gap:6px}
 .manf{background:var(--bg);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:grid;gap:8px}
 .manf .pg>span:first-child{min-width:3em;font-size:13px;color:var(--mute)}
 .newver{position:sticky;top:0;z-index:50;background:#fff4d6;border-bottom:1px solid #f0c36d;padding:8px 16px;font-size:14px;display:flex;align-items:center;gap:10px;justify-content:center}
+button,input,textarea,select{font-family:inherit}
 </style>
 </head>
 <body>
@@ -275,7 +277,7 @@ const monthOf=(s,k)=>{const[y,m]=s.split('-').map(Number),x=new Date(y,m-1+k,1);
 let S={fin:{},ack:{},coach:{},seat:{},exp:{},who:'',my:{},myc:{},ed:{},pvOpen:false,ptOpen:false,hide:{},rnOpen:true,rnMon:'',rnHide:{},man:{}};
 try{S={...S,...JSON.parse(localStorage.getItem('fc.board')||'{}')};S.rnOpen=false}catch(e){}
 // 새 버전이 올라오면 알려 주기 (열어 둔 창이 옛 코드로 계속 도는 걸 막기)
-const APPV='2026-12-30c';
+const APPV='2026-12-31a';
 async function verCheck(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text(),m=/const APPV='([^']+)'/.exec(t);if(m&&m[1]!==APPV&&!$('newVer')){const d=document.createElement('div');d.id='newVer';d.className='newver';d.innerHTML='새 버전이 나왔어요. <button type="button" class="mini on">새로고침</button>';d.querySelector('button').addEventListener('click',()=>location.reload());document.body.prepend(d)}}catch(_){}}
 setInterval(()=>{if(!document.hidden)verCheck()},5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 const keep=()=>{try{localStorage.setItem('fc.board',JSON.stringify(S))}catch(e){}};
